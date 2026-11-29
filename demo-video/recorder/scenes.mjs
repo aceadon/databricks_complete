@@ -64,6 +64,13 @@ async function editorTextViaCopy(d) {
   return d.page.evaluate(() => navigator.clipboard.readText().catch(() => null)).catch(() => null);
 }
 
+/** Close Databricks toasts ("Runtime state cleared" and friends) so they don't sit over the result. */
+async function closeToasts(d) {
+  for (const b of await d.page.locator('[role="alert"] button[aria-label*="close" i], [class*="toast" i] button[aria-label*="close" i]').all().catch(() => [])) {
+    await b.click({timeout: 500}).catch(() => {});
+  }
+}
+
 async function runQuery(d, c) {
   await d.press(c.runQueryKey);
   // A stopped warehouse asks "Start compute resource?" first: accept it (the wait is sped up in the video).
@@ -75,6 +82,7 @@ async function runQuery(d, c) {
     }
   });
   await d.settle({min: 2, quiet: 2.5, max: 240});
+  await closeToasts(d);
   const err = await d.page.getByText(/PARSE_SYNTAX_ERROR|UNRESOLVED_COLUMN|TABLE_OR_VIEW_NOT_FOUND|\[[A-Z_]{6,}\]/).first().textContent({timeout: 500}).catch(() => null);
   if (err) throw new Error(`The query failed on screen: ${err.trim().slice(0, 120)}`);
 }
@@ -479,6 +487,23 @@ async function noEmailOnScreen(d) {
   }
 }
 
+/** Slack, display only (nothing in Slack changes): hide the sidebar, which shows real names, and the
+ *  notification and trial banners, and scroll to the newest message. */
+async function tidySlack(d) {
+  await d.page.addStyleTag({content: '.p-tab_rail, .p-channel_sidebar, [data-qa="channel_sidebar"], .p-ia4_client__sidebar, .p-control_strip { display: none !important; }'}).catch(() => {});
+  await d.page.evaluate(() => {
+    for (const el of document.querySelectorAll('div, section')) {
+      const t = el.textContent || '';
+      if (t.length < 200 && /needs your permission to enable notifications|days left in (your )?trial/i.test(t)) {
+        const r = el.getBoundingClientRect();
+        if (r.height < 90) el.style.display = 'none';
+      }
+    }
+  }).catch(() => {});
+  await d.page.keyboard.press('End').catch(() => {});
+  await new Promise((r) => setTimeout(r, 800));
+}
+
 const slackComposer = [
   (p) => p.locator('[data-qa="message_input"] [contenteditable="true"]'),
   (p) => p.getByRole('textbox', {name: /message/i}),
@@ -511,20 +536,30 @@ const DQ_SCENES = {
     },
   },
   'DQ-07': {
-    // The alert in #hr-analytics-data-alerts. The email version is cropped by hand (body only, no To or From).
+    // The newest alert in #hr-analytics-data-alerts. The email version is cropped by hand (body only, no To or From).
     async setup(d, c) {
       const q = dqc(c);
       if (!q.slackAlertsUrl) throw new Error('Add dq.slackAlertsUrl (the #hr-analytics-data-alerts channel) to config.json.');
       await d.goto(q.slackAlertsUrl);
       await d.settle({min: 2, quiet: 2, max: 60});
+      await tidySlack(d);
       await noEmailOnScreen(d);
     },
     async run(d) {
-      await d.hold(1);
-      const hit = await d.waitForText(/HR data incident|USERS SEE A WARNING/i, {max: 20});
-      if (!hit) throw new Error('The alert message is not in the channel. Fire Alert 1 first (Session A in the demo script).');
-      await d.focus(hit, {zoom: 1.6, pad: 260});
-      await d.hold(6);
+      // Newest message only: older test alerts may still be in the channel.
+      const newest = await d.waiting(async () => {
+        for (let i = 0; i < 40; i++) {
+          const msgs = d.page.locator('[data-qa="message_container"], .c-message_kit__background').filter({hasText: /USERS SEE A WARNING|handled by the pipeline|HR data incident/i});
+          const n = await msgs.count().catch(() => 0);
+          if (n) return msgs.nth(n - 1);
+          await new Promise((r) => setTimeout(r, 500));
+        }
+        return null;
+      });
+      if (!newest) throw new Error('The alert message is not in the channel. Fire Alert 1 first (Session A in the demo script).');
+      await newest.scrollIntoViewIfNeeded().catch(() => {});
+      await d.focus(newest, {zoom: 1.5, pad: 40});
+      await d.hold(7);
     },
   },
   'DQ-09': {
@@ -534,6 +569,7 @@ const DQ_SCENES = {
       if (!q.slackGenieDmUrl) throw new Error('Add dq.slackGenieDmUrl (the DM with the Databricks Genie app) to config.json.');
       await d.goto(q.slackGenieDmUrl);
       await d.settle({min: 2, quiet: 2, max: 60});
+      await tidySlack(d);
       await noEmailOnScreen(d);
     },
     async run(d, c) {
@@ -596,7 +632,9 @@ const DQ_SCENES = {
       await d.goto(q.exploreUrl);
       await d.settle({min: 2, quiet: 2, max: 60});
       await d.hold(1);
-      const tag = await d.waitForText(/known_gaps/, {max: 15});
+      await d.settle({min: 3, quiet: 3, max: 45}); // the Tags column loads late
+      const tag = await d.waitForText(/known_gaps/, {max: 30});
+      if (!tag) d.log('  (the known_gaps tag never showed: run 10_health_tags.sql)');
       if (tag) await d.focus(tag, {zoom: 1.8, pad: 160});
       await d.hold(3);
       d.unfocus();
