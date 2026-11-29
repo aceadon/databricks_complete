@@ -91,6 +91,16 @@
           "action": "None. Hold the end card for three seconds after the narration.",
           "text": "AI agents will answer leaders whether or not the data underneath is whole. This is how we make sure they say so. It takes a release log from engineering, a short contract, an alert destination for HR Analytics, and one status table everyone can read. <break time=\"0.3s\" /> The replay shows the problem was knowable nine days before the VP asked. With this in place, he'd have been told in the same message."
         }
+      ],
+      "alternates": [
+        {
+          "id": "DQ-09b",
+          "replaces": "DQ-09",
+          "visual": "screen",
+          "graphic": "None",
+          "action": "Genie UI, the HR Assistant Insights space (right-hand pane closed, account menu closed). New chat. Type the same question: 'How much did Gabriel Sharma's org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment.' Wait for the full reply, scroll slowly through the warning, the routed count and the closing line, then open 'Show code' for two seconds so data_caveat and hr_assistant_usage are visible.",
+          "text": "Here's that VP, asking Genie the question he'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week. The same agent answers in Slack, with the same warning."
+        }
       ]
     }
   ]

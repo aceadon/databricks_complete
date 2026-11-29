@@ -50,5 +50,13 @@ for v in data["videos"]:
         out.append(f"| {s['id']} | {mmss(t)} | {d:.0f}s | {pic} | {s['action'].replace('|', '/')} | {text} |")
         t += d
     out.append("")
+    if v.get("alternates"):
+        out += ["### Alternate takes", "", "Record these as well and keep whichever works best; each one swaps in for the scene it names.", "",
+                "| Scene | Replaces | Length | Picture | What to do on screen | Narration |", "|---|---|---|---|---|---|"]
+        for s in v["alternates"]:
+            text = re.sub(r'<break time="([\d.]+)s" />', r"*(pause)*", s["text"]).replace("|", "\\|")
+            pic = ("🎬 Screen" if s["visual"] == "screen" else "🎨 Graphic") + f": {s['graphic']}"
+            out.append(f"| {s['id']} | {s['replaces']} | {length(s):.0f}s | {pic} | {s['action'].replace('|', '/')} | {text} |")
+        out.append("")
 (HERE / "shot-list.md").write_text("\n".join(out), encoding="utf-8")
 print("Wrote shot-list.md")

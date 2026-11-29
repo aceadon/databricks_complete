@@ -203,7 +203,8 @@ def main():
     made = 0
     for video in data["videos"]:
         scenes = video["scenes"]
-        for i, sc in enumerate(scenes):
+        # Alternate takes (e.g. DQ-09b, the Genie UI version of DQ-09) get their own clip too.
+        for i, sc in enumerate(scenes + video.get("alternates", [])):
             if args.only and video["id"] not in args.only and sc["id"] not in args.only:
                 continue
             mp3 = AUDIO / f"{sc['id']}.mp3"
@@ -218,9 +219,9 @@ def main():
             text = re.sub(r"\*([^*]+)\*", lambda m: m.group(1) if v2_style else m.group(1).upper(), text)
             body = {"text": text, "model_id": model, "voice_settings": SETTINGS}
             # Neighbouring lines keep intonation consistent across separate clips (v2-style models).
-            if v2_style and i > 0:
+            if v2_style and 0 < i < len(scenes):
                 body["previous_text"] = plain(scenes[i - 1]["text"])
-            if v2_style and i < len(scenes) - 1:
+            if v2_style and i < len(scenes) - 1 and sc in scenes:
                 body["next_text"] = plain(scenes[i + 1]["text"])
             r = call("POST", f"/text-to-speech/{voice_id}/with-timestamps?output_format=mp3_44100_128", body)
             mp3.write_bytes(base64.b64decode(r["audio_base64"]))
