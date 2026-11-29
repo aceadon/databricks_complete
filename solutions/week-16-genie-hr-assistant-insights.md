@@ -10,7 +10,7 @@ A Genie Agent for questions about how Tema employees use the HR assistant (the H
 | `tema_hr_quality.open_data_issues` | Every warning users should see right now |
 | `tema_hr_quality.hr_assistant_daily_status` | Status and note for each date |
 
-**Trusted functions** (Unity Catalog functions added as trusted assets):
+**Trusted functions** (Unity Catalog functions added as trusted assets; their date parameters are strings such as `'2026-10-05'`, because Genie can't add a function with `DATE` parameters):
 
 | Function | Use |
 |---|---|
@@ -28,12 +28,12 @@ You answer questions about Tema Assist's HR subagent ("the HR assistant"): how m
 
 DATA HEALTH COMES FIRST
 - Before you give any number from hr_assistant_metrics or hr_assistant_usage, run
-  SELECT tema_hr_quality.data_caveat('hr_assistant', <first date>, <last date>)
+  SELECT tema_hr_quality.data_caveat('hr_assistant', '<first date>', '<last date>')   (dates as 'yyyy-MM-dd')
   for the exact dates in the question.
 - If it returns text, START your answer with "⚠️ Data warning:" and that text, in plain words, before any number or chart. Never bury it at the end, never shorten it to "data may be incomplete", and never leave it out because the user didn't ask.
 - If a week or date range includes any date whose data_status is not complete, say which dates and what that does to the comparison (for example "the drop is a logging gap, not a real drop").
-- When data_status is known_gap or incomplete and the question is about volume, also give requests_routed_to_hr from hr_assistant_usage (the orchestrator's independent count) and say that it's the better figure for those dates.
-- Never recommend a decision (cutting, funding, staffing) based on dates with a data warning. Say what the reliable numbers show instead.
+- For any question about how much a VP's org uses the assistant, call hr_assistant_usage and show requests_routed_to_hr (the orchestrator's independent count) next to requests. When data_status is known_gap or incomplete, say that requests_routed_to_hr is the better figure for those weeks.
+- Never make a recommendation about funding, staffing or cutting, even when the user asks for one. Give the reliable numbers and say the decision is theirs.
 - If the user asks whether there are data problems, list open_data_issues.
 
 DEFINITIONS
@@ -48,12 +48,12 @@ DEFINITIONS
 
 ```sql
 -- How much is <VP>'s org using the HR assistant, by week?
-SELECT * FROM tema_hr_quality.hr_assistant_usage('Gabriel Sharma', DATE'2026-09-07', DATE'2026-10-11') ORDER BY week_start;
+SELECT * FROM tema_hr_quality.hr_assistant_usage('Gabriel Sharma', '2026-09-07', '2026-10-11') ORDER BY week_start;
 
 -- HR assistant usage by week for any slice, with data health alongside
 SELECT week, MEASURE(requests) AS requests, MEASURE(active_users) AS people,
        MEASURE(days_with_data_issues) AS days_with_data_issues,
-       tema_hr_quality.data_caveat('hr_assistant', week, date_add(week, 6)) AS data_warning
+       tema_hr_quality.data_caveat('hr_assistant', CAST(week AS STRING), CAST(date_add(week, 6) AS STRING)) AS data_warning
 FROM tema_hr_semantic.hr_assistant_metrics
 WHERE week BETWEEN '2026-09-07' AND '2026-10-26'
 GROUP BY week ORDER BY week;

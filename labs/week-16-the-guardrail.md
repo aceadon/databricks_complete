@@ -39,9 +39,9 @@ Try it:
 DECLARE OR REPLACE VARIABLE tema_catalog STRING DEFAULT 'workspace';  -- your catalog: see README, "Choose your catalog"
 USE CATALOG IDENTIFIER(tema_catalog);
 
-SELECT tema_hr_quality.data_caveat('hr_assistant', DATE'2026-10-05', DATE'2026-10-11');
-SELECT tema_hr_quality.data_caveat('hr_assistant', DATE'2026-09-07', DATE'2026-09-13');   -- NULL
-SELECT * FROM tema_hr_quality.hr_assistant_usage('Gabriel Sharma', DATE'2026-09-07', DATE'2026-10-18') ORDER BY week_start;
+SELECT tema_hr_quality.data_caveat('hr_assistant', '2026-10-05', '2026-10-11');
+SELECT tema_hr_quality.data_caveat('hr_assistant', '2026-09-07', '2026-09-13');   -- NULL
+SELECT * FROM tema_hr_quality.hr_assistant_usage('Gabriel Sharma', '2026-09-07', '2026-10-18') ORDER BY week_start;
 ```
 
 The first returns *"Data warning: 5 of 7 days in this range have incomplete data. Tema Assist HR data for Oct 2 to Oct 9 is permanently incomplete…"*. The last shows the week of 5 October with **197** logged requests next to **529** routed by the orchestrator, flagged `known_gap`.
@@ -108,19 +108,22 @@ The full instructions, example SQL and a 7-question guardrail benchmark are in [
 
 ```text
 - Before you give any number from hr_assistant_metrics or hr_assistant_usage, run
-  SELECT tema_hr_quality.data_caveat('hr_assistant', <first date>, <last date>)
+  SELECT tema_hr_quality.data_caveat('hr_assistant', '<first date>', '<last date>')   (dates as 'yyyy-MM-dd')
   for the exact dates in the question.
 - If it returns text, START your answer with "⚠️ Data warning:" and that text, in plain words, before any number or chart.
-- When data_status is known_gap or incomplete and the question is about volume, also give requests_routed_to_hr
-  from hr_assistant_usage and say that it's the better figure for those dates.
-- Never recommend a decision (cutting, funding, staffing) based on dates with a data warning.
+- For any question about how much a VP's org uses the assistant, call hr_assistant_usage and show
+  requests_routed_to_hr (the orchestrator's count) next to requests.
+- Never make a recommendation about funding, staffing or cutting, even when asked. Give the reliable numbers
+  and say the decision is theirs.
 ```
 </details>
 
 Ask it Gabriel's question from Week 13, word for word. A good answer opens with the warning, gives 529 routed requests for the week of 5 October against about 522 a week in September, and says usage was steady. Then run the 7 benchmark questions and score **warned correctly** separately from **numbers right**.
 
 > [!WARNING]
-> **Untested in Databricks.** Genie may not call a trusted function every time from instructions alone. If it skips the check, make the example SQL do the work (a trusted query that already selects `data_caveat`), and lean on `data_status` in the metric view, which Genie sees whenever it queries it. Record which version held up on the benchmark.
+> **Tested 29 Nov 2026:** Genie can't add a function with `DATE` parameters as a trusted asset ("Parameter from_date has an unsupported type: date"), which is why both functions take dates as strings (`'2026-10-05'`). Without the trusted functions, Genie still led with the warning but left out the orchestrator's count.
+>
+> Genie may not call a trusted function every time from instructions alone. If it skips the check, make the example SQL do the work (a trusted query that already selects `data_caveat`), and lean on `data_status` in the metric view, which Genie sees whenever it queries it. Record which version held up on the benchmark.
 
 ### 4. Health on the label: tags
 

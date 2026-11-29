@@ -169,9 +169,9 @@ CHECKS = [
   (15, "Incidents still open after the replay (must be 0)", "SELECT COUNT(*) FROM {quality}.data_incidents WHERE status = 'open'", 0, {}, f"{DQ}/06_health_checks.sql"),
   (15, "Days marked known_gap", "SELECT COUNT(*) FROM {quality}.daily_data_status WHERE status = 'known_gap'", 8, {}, f"{DQ}/06_health_checks.sql"),
 
-  (16, "data_caveat warns for 5 to 11 Oct (1 = yes)", "SELECT CAST({quality}.data_caveat('hr_assistant', DATE'2026-10-05', DATE'2026-10-11') IS NOT NULL AS INT)", 1, {}, f"{DQ}/09_guardrail.sql"),
-  (16, "data_caveat is silent for 7 to 13 Sep (must be 0)", "SELECT CAST({quality}.data_caveat('hr_assistant', DATE'2026-09-07', DATE'2026-09-13') IS NOT NULL AS INT)", 0, {}, f"{DQ}/09_guardrail.sql"),
-  (16, "hr_assistant_usage: Gabriel routed, week of 5 Oct", "SELECT requests_routed_to_hr FROM {quality}.hr_assistant_usage('Gabriel Sharma', DATE'2026-10-05', DATE'2026-10-11')", 529, {}, f"{DQ}/09_guardrail.sql"),
+  (16, "data_caveat warns for 5 to 11 Oct (1 = yes)", "SELECT CAST({quality}.data_caveat('hr_assistant', '2026-10-05', '2026-10-11') IS NOT NULL AS INT)", 1, {}, f"{DQ}/09_guardrail.sql"),
+  (16, "data_caveat is silent for 7 to 13 Sep (must be 0)", "SELECT CAST({quality}.data_caveat('hr_assistant', '2026-09-07', '2026-09-13') IS NOT NULL AS INT)", 0, {}, f"{DQ}/09_guardrail.sql"),
+  (16, "hr_assistant_usage: Gabriel routed, week of 5 Oct", "SELECT requests_routed_to_hr FROM {quality}.hr_assistant_usage('Gabriel Sharma', '2026-10-05', '2026-10-11')", 529, {}, f"{DQ}/09_guardrail.sql"),
   (16, "Metric view: days with data issues, Gabriel, week of 5 Oct", mv("hr_assistant_metrics", "days_with_data_issues", GABRIEL + " AND week = '2026-10-05'", 1, 0), 5, {}, f"{DQ}/03_hr_assistant_metrics.sql"),
   (16, "Open data issues users see", "SELECT COUNT(*) FROM {quality}.open_data_issues", 1, {}, f"{DQ}/09_guardrail.sql"),
 ]

@@ -74,7 +74,7 @@
           "id": "DQ-10",
           "visual": "screen",
           "graphic": "None",
-          "action": "SQL editor: SELECT tema_hr_quality.data_caveat('hr_assistant', DATE'2026-10-05', DATE'2026-10-11'). Then Catalog Explorer: open tema_hr_semantic.hr_assistant_metrics, show the data_health tag (known_gaps) and the data_status and days_with_data_issues fields.",
+          "action": "SQL editor: SELECT tema_ref_quality.data_caveat('hr_assistant', '2026-10-05', '2026-10-11'). Then Catalog Explorer: open tema_hr_semantic.hr_assistant_metrics, show the data_health tag (known_gaps) and the data_status and days_with_data_issues fields.",
           "text": "That isn't a clever prompt. It's one status table and one function, kept up to date by the checks. The metric view carries the status in every query, the table is tagged, and Genie, dashboards and the agent itself all read the same thing. <break time=\"0.3s\" /> When the gap turned out to be permanent, the message changed on its own, to say so."
         },
         {
