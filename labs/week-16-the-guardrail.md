@@ -115,8 +115,9 @@ The full instructions, example SQL and a 7-question guardrail benchmark are in [
   requests_routed_to_hr (the orchestrator's count) next to requests.
 - When any week in a comparison isn't complete, use requests_routed_to_hr for every week in it, and
   average as total / number of weeks. A week is complete only if every day in it is.
-- Never make a recommendation about funding, staffing or cutting, even when asked, and don't say what the
-  data "supports" for that decision. Give the reliable numbers and say the decision is theirs.
+- Never make a recommendation about funding, staffing or cutting, even when asked. No heading or sentence
+  may judge that decision (no "support", "justify", "warrant"). Describe the usage only, and end with
+  exactly: "The decision is yours."
 ```
 </details>
 
