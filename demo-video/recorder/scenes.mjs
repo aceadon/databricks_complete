@@ -567,6 +567,15 @@ const DQ_SCENES = {
         return null;
       });
       if (!newest) throw new Error('The alert message is not in the channel. Fire Alert 1 first (Session A in the demo script).');
+      // Display only: hide every other message, the date pills and the composer, so the zoom shows just this alert.
+      await newest.evaluate((keep) => {
+        for (const m of document.querySelectorAll('[data-qa="message_container"], .c-message_kit__background, .c-virtual_list__item')) {
+          if (!m.contains(keep) && !keep.contains(m)) m.style.visibility = 'hidden';
+        }
+        for (const el of document.querySelectorAll('.c-message_list__day_divider, [data-qa="day_divider"], [data-qa="message_input"], .p-message_pane_input, .p-workspace__primary_view_footer')) {
+          el.style.visibility = 'hidden';
+        }
+      }).catch(() => {});
       await newest.scrollIntoViewIfNeeded().catch(() => {});
       await d.focus(newest, {zoom: 1.5, pad: 40});
       await d.hold(7);
