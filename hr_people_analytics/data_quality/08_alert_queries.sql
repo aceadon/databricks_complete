@@ -12,16 +12,14 @@ USE CATALOG IDENTIFIER(tema_catalog);
 --   Condition: first value of incidents_changed > 0.   Empty result state: OK.   Notify on OK: off.
 --   Notify: hr-analytics@ (email) and #hr-analytics-data-alerts (Slack destination).
 --   Wall-clock window: changed_at is set by the checks when an incident opens, grows, closes or becomes a known gap.
+--   Columns are kept few and short: Slack shows {{QUERY_RESULT_ROWS}} as raw JSON (tested Nov 2026).
+--   The full detail is one click away in data_incidents (analyst_detail, owner, downstream_assets).
 SELECT count(*) OVER ()                                    AS incidents_changed,
        CASE WHEN user_facing THEN 'USERS SEE A WARNING' ELSE 'handled by the pipeline' END AS impact,
-       upper(severity)                                     AS severity,
-       status,
-       incident_id,
+       concat(upper(severity), ', ', status)               AS severity_status,
        concat(date_format(affected_start, 'MMM d'), ' to ', date_format(affected_end, 'MMM d')) AS dates,
-       coalesce(user_message, analyst_detail)              AS what_users_see,
-       analyst_detail,
        likely_cause,
-       owner
+       coalesce(user_message, analyst_detail)              AS what_users_see
 FROM tema_hr_quality.data_incidents
 WHERE changed_at >= current_timestamp() - INTERVAL 65 MINUTES
 ORDER BY user_facing DESC, CASE severity WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END;
