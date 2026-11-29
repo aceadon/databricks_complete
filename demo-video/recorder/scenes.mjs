@@ -479,7 +479,12 @@ const DQ_INCIDENTS_SQL = (q) => `SELECT incident_id, status, affected_start, aff
 FROM ${q.quality}.data_incidents
 ORDER BY affected_start;`;
 // One sentence per row, so the whole warning is readable in the grid (a single cell is cut off).
-const DQ_CAVEAT_SQL = (q) => `SELECT explode(split(${q.quality}.data_caveat('hr_assistant', '2026-10-05', '2026-10-11'), '(?<=[.:]) ')) AS warning;`;
+// No explode(): a SQL function can't be used inside a generator (UNSUPPORTED_SQL_UDF_USAGE).
+const DQ_CAVEAT_SQL = (q) => `WITH c AS (SELECT split(${q.quality}.data_caveat('hr_assistant', '2026-10-05', '2026-10-11'), '(?<=[.:]) ') AS s)
+SELECT element_at(c.s, CAST(r.id AS INT)) AS warning
+FROM c CROSS JOIN range(1, 20) AS r
+WHERE r.id <= size(c.s)
+ORDER BY r.id;`;
 const DQ_TAGS_SQL = (q) => `SELECT schema_name, table_name, tag_name, tag_value
 FROM ${q.semantic.split('.')[0]}.information_schema.table_tags
 WHERE tag_name = 'data_health'
