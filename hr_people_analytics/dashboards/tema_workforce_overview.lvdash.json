@@ -33,13 +33,74 @@
       "name": "attrition_latest",
       "displayName": "Trailing 12-month attrition by division (retention_metrics)",
       "queryLines": [
-        "SELECT division,\n",
-        "       MEASURE(attrition_rate_t12m)           AS attrition,\n",
-        "       MEASURE(voluntary_attrition_rate_t12m) AS voluntary_attrition,\n",
-        "       MEASURE(regretted_attrition_rate_t12m) AS regretted_attrition\n",
-        "FROM workspace.tema_hr_semantic.retention_metrics\n",
-        "WHERE month = '2026-10-31'\n",
-        "GROUP BY ALL"
+        "-- Replicates retention_metrics' trailing-12-month attrition definitions from the\n",
+        "-- gold layer. Querying the metric view itself currently fails with DIVIDE_BY_ZERO:\n",
+        "-- its avg_headcount_t12m divides by COUNT(DISTINCT snapshot_month), which evaluates\n",
+        "-- to zero inside the window computation no matter how the query filters. Once the\n",
+        "-- metric view is fixed (try_divide or a NULL-month guard), switch back to MEASURE().\n",
+        "WITH monthly AS (\n",
+        "  SELECT\n",
+        "    dept.division,\n",
+        "    f.snapshot_month AS month,\n",
+        "    COUNT(1)\n",
+        "      FILTER ( WHERE f.is_termination_in_month ) AS leavers,\n",
+        "    COUNT(1)\n",
+        "      FILTER ( WHERE f.is_voluntary_termination_in_month ) AS voluntary_leavers,\n",
+        "    COUNT(1)\n",
+        "      FILTER ( WHERE f.is_regretted_termination_in_month ) AS regretted_leavers,\n",
+        "    COUNT(1)\n",
+        "      FILTER ( WHERE f.is_active_month_end ) AS active_eom\n",
+        "  FROM\n",
+        "    workspace.tema_hr_gold.fact_headcount_monthly f\n",
+        "      JOIN workspace.tema_hr_gold.dim_department dept\n",
+        "        ON f.department_id = dept.department_id\n",
+        "  WHERE\n",
+        "    f.snapshot_month IS NOT NULL\n",
+        "  GROUP BY\n",
+        "    ALL\n",
+        "),\n",
+        "t12m AS (\n",
+        "  SELECT\n",
+        "    division,\n",
+        "    month,\n",
+        "    SUM(leavers) OVER (\n",
+        "        PARTITION BY division\n",
+        "        ORDER BY month\n",
+        "        RANGE BETWEEN INTERVAL 11 MONTHS PRECEDING AND CURRENT ROW\n",
+        "      ) AS leavers_t12m,\n",
+        "    SUM(voluntary_leavers) OVER (\n",
+        "        PARTITION BY division\n",
+        "        ORDER BY month\n",
+        "        RANGE BETWEEN INTERVAL 11 MONTHS PRECEDING AND CURRENT ROW\n",
+        "      ) AS voluntary_leavers_t12m,\n",
+        "    SUM(regretted_leavers) OVER (\n",
+        "        PARTITION BY division\n",
+        "        ORDER BY month\n",
+        "        RANGE BETWEEN INTERVAL 11 MONTHS PRECEDING AND CURRENT ROW\n",
+        "      ) AS regretted_leavers_t12m,\n",
+        "    SUM(active_eom) OVER (\n",
+        "        PARTITION BY division\n",
+        "        ORDER BY month\n",
+        "        RANGE BETWEEN INTERVAL 11 MONTHS PRECEDING AND CURRENT ROW\n",
+        "      )\n",
+        "      * 1.0\n",
+        "      / COUNT(*) OVER (\n",
+        "          PARTITION BY division\n",
+        "          ORDER BY month\n",
+        "          RANGE BETWEEN INTERVAL 11 MONTHS PRECEDING AND CURRENT ROW\n",
+        "        ) AS avg_headcount_t12m\n",
+        "  FROM\n",
+        "    monthly\n",
+        ")\n",
+        "SELECT\n",
+        "  division,\n",
+        "  leavers_t12m / NULLIF(avg_headcount_t12m, 0) AS attrition,\n",
+        "  voluntary_leavers_t12m / NULLIF(avg_headcount_t12m, 0) AS voluntary_attrition,\n",
+        "  regretted_leavers_t12m / NULLIF(avg_headcount_t12m, 0) AS regretted_attrition\n",
+        "FROM\n",
+        "  t12m\n",
+        "WHERE\n",
+        "  month = DATE '2026-10-31'"
       ]
     },
     {
@@ -656,7 +717,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "AI: growing fast\u2026",
+                "title": "AI: growing fast…",
                 "showDescription": true,
                 "description": "AI month-end headcount. Flat near 100 until April 2025, 674 by October 2026."
               }
@@ -719,7 +780,7 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "\u2026losing the people we want to keep",
+                "title": "…losing the people we want to keep",
                 "showDescription": true,
                 "description": "AI regretted attrition reaches about 10% (rest of Tema under 4%). The AI boom began in May 2025."
               }
@@ -732,7 +793,14 @@
             "height": 6
           }
         }
-      ]
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
     }
-  ]
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
 }
