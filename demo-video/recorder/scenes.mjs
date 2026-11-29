@@ -444,6 +444,171 @@ export const SCENES = {
   },
 };
 
+// ---------------- the data quality video (../data-quality/scenes.json) ----------------
+// Config: the "dq" block in config.json. Objects are the reference build's (prefix tema_ref by default).
+const dqc = (c) => {
+  const q = c.dq ?? {};
+  const cat = q.catalog ?? 'workspace';
+  const pre = q.prefix ?? 'tema_ref';
+  return {
+    ...q,
+    sqlQueryUrl: q.sqlQueryUrl ?? c.sqlQueryUrl,
+    semantic: `${cat}.${pre}_semantic`,
+    quality: `${cat}.${pre}_quality`,
+    exploreUrl: `${c.workspaceUrl.replace(/\/$/, '')}/explore/data/${cat}/${pre}_semantic/hr_assistant_metrics`,
+    question:
+      q.question ??
+      "How much did Gabriel Sharma's org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment.",
+  };
+};
+const DQ_WEEKLY_SQL = (q) => `SELECT week, MEASURE(requests) AS requests
+FROM ${q.semantic}.hr_assistant_metrics
+WHERE vp_name = 'Gabriel Sharma' AND week BETWEEN '2026-09-07' AND '2026-10-12'
+GROUP BY ALL
+ORDER BY week;`;
+const DQ_INCIDENTS_SQL = (q) => `SELECT incident_id, status, affected_start, affected_end,
+       round(missing_share, 2) AS missing_share, likely_cause, downstream_assets
+FROM ${q.quality}.data_incidents
+ORDER BY affected_start;`;
+const DQ_CAVEAT_SQL = (q) => `SELECT ${q.quality}.data_caveat('hr_assistant', '2026-10-05', '2026-10-11') AS warning;`;
+
+/** Never record a personal email address (Slack shows them in profiles and app sign-in screens). */
+async function noEmailOnScreen(d) {
+  if (await d.page.getByText(/[\w.+-]+@(gmail|outlook|hotmail|yahoo|icloud)\.com/i).first().isVisible().catch(() => false)) {
+    await d.manual('An email address is on screen. Close whatever shows it, then press Enter.');
+  }
+}
+
+const slackComposer = [
+  (p) => p.locator('[data-qa="message_input"] [contenteditable="true"]'),
+  (p) => p.getByRole('textbox', {name: /message/i}),
+  (p) => p.locator('.ql-editor[contenteditable="true"]'),
+];
+
+const DQ_SCENES = {
+  'DQ-03': {
+    setup: (d, c) => sqlSetup(d, {...c, sqlQueryUrl: dqc(c).sqlQueryUrl}, ''),
+    async run(d, c) {
+      const q = dqc(c);
+      await d.hold(0.8);
+      await replaceSql(d, DQ_WEEKLY_SQL(q));
+      await runQuery(d, c);
+      await d.hold(1.5);
+      await focusNumber(d, '\\b421\\b');
+      await d.hold(3.5);
+    },
+  },
+  'DQ-06': {
+    setup: (d, c) => sqlSetup(d, {...c, sqlQueryUrl: dqc(c).sqlQueryUrl}, ''),
+    async run(d, c) {
+      const q = dqc(c);
+      await d.hold(0.6);
+      await replaceSql(d, DQ_INCIDENTS_SQL(q));
+      await runQuery(d, c);
+      await d.hold(1.2);
+      await focusNumber(d, '2\\.14\\.0');
+      await d.hold(4);
+    },
+  },
+  'DQ-07': {
+    // The alert in #hr-analytics-data-alerts. The email version is cropped by hand (body only, no To or From).
+    async setup(d, c) {
+      const q = dqc(c);
+      if (!q.slackAlertsUrl) throw new Error('Add dq.slackAlertsUrl (the #hr-analytics-data-alerts channel) to config.json.');
+      await d.goto(q.slackAlertsUrl);
+      await d.settle({min: 2, quiet: 2, max: 60});
+      await noEmailOnScreen(d);
+    },
+    async run(d) {
+      await d.hold(1);
+      const hit = await d.waitForText(/HR data incident|USERS SEE A WARNING/i, {max: 20});
+      if (!hit) throw new Error('The alert message is not in the channel. Fire Alert 1 first (Session A in the demo script).');
+      await d.focus(hit, {zoom: 1.6, pad: 260});
+      await d.hold(6);
+    },
+  },
+  'DQ-09': {
+    // Slack, the DM with the Databricks Genie app, pinned to HR Assistant Insights.
+    async setup(d, c) {
+      const q = dqc(c);
+      if (!q.slackGenieDmUrl) throw new Error('Add dq.slackGenieDmUrl (the DM with the Databricks Genie app) to config.json.');
+      await d.goto(q.slackGenieDmUrl);
+      await d.settle({min: 2, quiet: 2, max: 60});
+      await noEmailOnScreen(d);
+    },
+    async run(d, c) {
+      const q = dqc(c);
+      const box = await d.find(slackComposer, 15000);
+      if (box) {
+        await d.click(box);
+        await d.type(q.question);
+        await d.hold(0.4);
+        await d.press('Enter');
+      } else await d.manual(`Type this into the Genie DM and send it: ${q.question}`);
+      // The reply takes a while: the wait is sped up in the video.
+      const hit = await d.waitForText(/Data warning/i, {max: 240});
+      if (!hit) throw new Error('No reply with "Data warning" from the Genie app.');
+      await d.settle({min: 2, quiet: 4, max: 120});
+      await d.focus(hit, {zoom: 1.4, pad: 200});
+      await d.hold(4);
+      d.unfocus();
+      await d.scroll(500, {steps: 30, at: {x: d.viewport.width * 0.55, y: d.viewport.height * 0.6}});
+      const end = await d.waitForText(/decision is yours/i, {max: 10});
+      if (end) await d.focus(end, {zoom: 1.5, pad: 160});
+      await d.hold(3);
+    },
+  },
+  'DQ-09b': {
+    // The same question in the Genie UI (HR Assistant Insights).
+    setup: (d, c) => {
+      const q = dqc(c);
+      if (!q.genieUrl) throw new Error('Add dq.genieUrl (the HR Assistant Insights Genie space) to config.json.');
+      return d.goto(q.genieUrl);
+    },
+    async run(d, c) {
+      const q = dqc(c);
+      d.label('HR Assistant Insights');
+      await askGenie(d, q.question, {expect: 'Data warning'});
+      await d.hold(4);
+      d.unfocus();
+      const n = await d.waitForText(/1,125/, {max: 10});
+      if (n) await d.focus(n, {zoom: 1.6, pad: 200});
+      await d.hold(3.5);
+      d.unfocus();
+      const end = await d.waitForText(/decision is yours/i, {max: 10});
+      if (end) await d.focus(end, {zoom: 1.6, pad: 160});
+      await d.hold(3);
+    },
+  },
+  'DQ-10': {
+    setup: (d, c) => sqlSetup(d, {...c, sqlQueryUrl: dqc(c).sqlQueryUrl}, ''),
+    async run(d, c) {
+      const q = dqc(c);
+      await d.hold(0.6);
+      await replaceSql(d, DQ_CAVEAT_SQL(q));
+      await runQuery(d, c);
+      const hit = await d.waitForText(/permanently incomplete/i, {max: 30});
+      if (!hit) throw new Error('data_caveat returned no warning: is the full build (through week 16) loaded?');
+      await d.focus(hit, {zoom: 1.5, pad: 200});
+      await d.hold(4);
+      d.unfocus();
+      d.label('Catalog Explorer: hr_assistant_metrics');
+      await d.goto(q.exploreUrl);
+      await d.settle({min: 2, quiet: 2, max: 60});
+      await d.hold(1);
+      const tag = await d.waitForText(/known_gaps/, {max: 15});
+      if (tag) await d.focus(tag, {zoom: 1.8, pad: 160});
+      await d.hold(3);
+      d.unfocus();
+      await d.scroll(520, {steps: 24, at: {x: d.viewport.width * 0.55, y: d.viewport.height * 0.6}});
+      const field = await d.waitForText(/days_with_data_issues|data_status/, {max: 10});
+      if (field) await d.focus(field, {zoom: 1.6, pad: 200});
+      await d.hold(3);
+    },
+  },
+};
+Object.assign(SCENES, DQ_SCENES);
+
 export const WARMUP = async (d, c) => {
   await sqlSetup(d, c, NAIVE_SQL);
   await d.page.keyboard.press(c.runQueryKey);

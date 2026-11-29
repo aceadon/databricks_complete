@@ -4,6 +4,7 @@
 //   npm run chrome              starts your Chrome with the recording profile; log in to Databricks there (once)
 //   npm run warmup              optional: runs the queries once so the warehouse is warm
 //   npm run record              records every scene (or: node record.mjs --scene T2-02,T3-06)
+//   node record.mjs --dq        the data quality video's scenes (or --scene DQ-03,DQ-09b)
 //
 // Frames and a timeline for each scene go to ../remotion/public/capture/<scene>/.
 // Then, in ../remotion: npm run assemble   (builds the finished videos).
@@ -100,7 +101,9 @@ try {
     await WARMUP(d, c);
     console.log('Warm.');
   } else {
-    const want = (opt('scene') ?? Object.keys(SCENES).join(',')).split(',').map((s) => s.trim()).filter(Boolean);
+    // --dq records the data quality video's scenes; without it, the semantic layer videos' scenes.
+    const all = Object.keys(SCENES).filter((id) => id.startsWith('DQ-') === flag('dq'));
+    const want = (opt('scene') ?? all.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
     const unknown = want.filter((id) => !SCENES[id]);
     if (unknown.length) throw new Error(`Unknown scene(s): ${unknown.join(', ')}. Known: ${Object.keys(SCENES).join(', ')}`);
     await page.goto(c.workspaceUrl, {waitUntil: 'domcontentloaded'});

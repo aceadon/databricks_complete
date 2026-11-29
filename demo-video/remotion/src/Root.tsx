@@ -3,6 +3,7 @@ import {Composition} from 'remotion';
 import durations from '../../narration/durations.json';
 import {Spiel30} from './Spiel30';
 import {FullVideo, calcFullVideo} from './FullVideo';
+import {DQVideo, DQ_GRAPHICS, calcDQVideo} from './dq/DQVideo';
 import {
   AccessRule, BenchmarkCard, CostCallout, EndCard, FutureState, GapIntro, GapSummary, LowerThird, NumberReveal, QuestionCard, SectionCard, TitleCard,
 } from './Graphics';
@@ -41,6 +42,13 @@ export const Root: React.FC = () => {
       {(['T1', 'T2', 'T3'] as const).map((v) => (
         <Composition key={v} id={`FullVideo-${v}`} component={FullVideo} calculateMetadata={calcFullVideo} durationInFrames={300} defaultProps={{video: v, blocks: [], audio: [], spielParts: []}} {...HD} />
       ))}
+
+      {/* The data quality video (demo-video/data-quality). Graphics on their own, then the two finished takes. */}
+      {(Object.keys(DQ_GRAPHICS) as (keyof typeof DQ_GRAPHICS)[]).map((id) => (
+        <Composition key={id} id={id} component={DQ_GRAPHICS[id]} durationInFrames={s(id === 'DQ-Title' ? 4 : 14)} {...HD} />
+      ))}
+      <Composition id="FullVideo-DQ" component={DQVideo} calculateMetadata={calcDQVideo} durationInFrames={300} defaultProps={{take: 'slack' as const, blocks: [], audio: []}} {...HD} />
+      <Composition id="FullVideo-DQ-Genie" component={DQVideo} calculateMetadata={calcDQVideo} durationInFrames={300} defaultProps={{take: 'genie' as const, blocks: [], audio: []}} {...HD} />
     </>
   );
 };

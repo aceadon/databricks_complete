@@ -7,6 +7,15 @@
   "hrbpNotebookUrl": "URL of hr_people_analytics/governance/02_hrbp_access_activity in your workspace",
   "salaryQuestion": "What is the salary of Priya Patel in Applied AI & ML?",
 
+  "dq": {
+    "_help": "Data quality video (node record.mjs --dq). Objects are the reference build's: catalog.prefix_quality / prefix_semantic.",
+    "catalog": "workspace",
+    "prefix": "tema_ref",
+    "genieUrl": "URL of the 'HR Assistant Insights' Genie space",
+    "slackAlertsUrl": "URL of #hr-analytics-data-alerts in the demo Slack workspace (app.slack.com/client/...)",
+    "slackGenieDmUrl": "URL of the DM with the Databricks Genie app, signed in as the account you'll record"
+  },
+
   "browserChannel": "chrome",
   "runQueryKey": "Control+Enter",
   "runCellKey": "Shift+Enter",

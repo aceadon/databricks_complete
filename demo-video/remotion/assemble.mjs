@@ -3,6 +3,7 @@
 // shows a placeholder, so you can check the edit before recording.
 // Usage: npm run assemble            (all three)
 //        npm run assemble -- T2      (one)
+//        npm run assemble -- DQ DQ-Genie   (the data quality video: Slack take, Genie UI take)
 import {execFileSync} from 'node:child_process';
 import {cpSync, existsSync, mkdirSync, readdirSync} from 'node:fs';
 
@@ -10,6 +11,10 @@ mkdirSync('public/audio', {recursive: true});
 if (existsSync('../audio')) {
   for (const f of readdirSync('../audio').filter((f) => f.endsWith('.mp3') || f.endsWith('.srt'))) cpSync(`../audio/${f}`, `public/audio/${f}`);
 } else console.warn('No ../audio folder yet: the videos will be silent. Run narration/generate_narration.py first.');
+// The data quality video's narration (python narrate.py in ../data-quality).
+if (existsSync('../data-quality/audio')) {
+  for (const f of readdirSync('../data-quality/audio').filter((f) => f.endsWith('.mp3') || f.endsWith('.srt'))) cpSync(`../data-quality/audio/${f}`, `public/audio/${f}`);
+}
 
 const videos = process.argv.slice(2).length ? process.argv.slice(2) : ['T1', 'T2', 'T3'];
 mkdirSync('../renders/final', {recursive: true});

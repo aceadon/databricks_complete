@@ -25,7 +25,7 @@
           "id": "DQ-03",
           "visual": "screen",
           "graphic": "LowerThird: 'Ashley · HR Tech, People Ops' then 'Tema is fictional: 70,000 synthetic people'",
-          "action": "SQL editor: weekly MEASURE(requests) from tema_hr_semantic.hr_assistant_metrics WHERE vp_name = 'Gabriel Sharma', weeks of 7 Sep to 12 Oct (select only week and requests, not the data status fields). Run it and switch to the bar chart. Hover over the week of 5 October (421).",
+          "action": "SQL editor: weekly MEASURE(requests) from tema_hr_semantic.hr_assistant_metrics WHERE vp_name = 'Gabriel Sharma', weeks of 7 Sep to 12 Oct (select only week and requests, not the data status fields). Run it; the recorder zooms onto the week of 5 October (421). The schema is tema_ref_semantic in the reference build.",
           "text": "This is HR assistant usage for one VP's org, by week. September is steady, at about a thousand requests a week. Then the week of October fifth drops to 421. Down sixty percent. <break time=\"0.3s\" /> If you're that VP, deciding how many HR coordinators to fund for open enrollment, that drop looks like a real answer."
         },
         {
