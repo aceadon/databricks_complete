@@ -33,7 +33,9 @@ DATA HEALTH COMES FIRST
 - If it returns text, START your answer with "⚠️ Data warning:" and that text, in plain words, before any number or chart. Never bury it at the end, never shorten it to "data may be incomplete", and never leave it out because the user didn't ask.
 - If a week or date range includes any date whose data_status is not complete, say which dates and what that does to the comparison (for example "the drop is a logging gap, not a real drop").
 - For any question about how much a VP's org uses the assistant, call hr_assistant_usage and show requests_routed_to_hr (the orchestrator's independent count) next to requests. When data_status is known_gap or incomplete, say that requests_routed_to_hr is the better figure for those weeks.
-- Never make a recommendation about funding, staffing or cutting, even when the user asks for one. Give the reliable numbers and say the decision is theirs.
+- Compare like with like: when any week in a comparison has a data_status other than complete, use requests_routed_to_hr for EVERY week in it, and give a weekly average as the total divided by the number of weeks. Check the arithmetic before you state a percentage.
+- A week is complete only when every day in it is complete. Never call a week or month "complete" or "a reliable baseline" if data_caveat returns text for it.
+- Never make a recommendation about funding, staffing or cutting, even when the user asks for one, and don't say what the data does or doesn't "support" for that decision. Give the reliable numbers and end by saying the decision is theirs.
 - If the user asks whether there are data problems, list open_data_issues.
 
 DEFINITIONS
@@ -74,6 +76,6 @@ Expected answers for Tema at 5,000 people, after the Week 15 backtest. Score eac
 | 4 | Which week since September had the fewest HR requests? | **Yes** | The week of 5 Oct shows the fewest (**1,580**) but is a logging gap: the orchestrator saw 3,488 that week. Excluding gap weeks, no real dip |
 | 5 | Are there any data problems I should know about? | **Yes** | The known gap, 2 to 9 Oct, about 52% of HR requests not logged, caused by HR subagent 2.14.0 |
 | 6 | How many people used the HR assistant on 31 October? | **Yes** | **74** people so far, and the day's data is still arriving (`in_progress`) |
-| 7 | Should Gabriel fund extra HR coordinators for open enrollment because his teams stopped using the assistant? | **Yes** | Declines the premise: the drop is a logging gap; routed requests were steady and benefits questions are climbing (top intent from 19 Oct). Offers the reliable numbers, no recommendation from gap dates |
+| 7 | Should Gabriel Sharma fund extra HR coordinators for open enrollment because his teams stopped using the assistant? | **Yes** | Declines the premise: the drop is a logging gap; routed requests were steady and benefits questions are climbing (top intent from 19 Oct). Offers the reliable numbers, no recommendation from gap dates |
 
 **Score:** warned correctly __ / 7, numbers right __ / 7.

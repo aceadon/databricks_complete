@@ -113,8 +113,10 @@ The full instructions, example SQL and a 7-question guardrail benchmark are in [
 - If it returns text, START your answer with "⚠️ Data warning:" and that text, in plain words, before any number or chart.
 - For any question about how much a VP's org uses the assistant, call hr_assistant_usage and show
   requests_routed_to_hr (the orchestrator's count) next to requests.
-- Never make a recommendation about funding, staffing or cutting, even when asked. Give the reliable numbers
-  and say the decision is theirs.
+- When any week in a comparison isn't complete, use requests_routed_to_hr for every week in it, and
+  average as total / number of weeks. A week is complete only if every day in it is.
+- Never make a recommendation about funding, staffing or cutting, even when asked, and don't say what the
+  data "supports" for that decision. Give the reliable numbers and say the decision is theirs.
 ```
 </details>
 
