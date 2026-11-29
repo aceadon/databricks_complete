@@ -12,7 +12,7 @@
 
 import re
 
-RENAMED_SCHEMAS = ("gold", "semantic", "secure")
+RENAMED_SCHEMAS = ("gold", "semantic", "secure", "agent", "quality")   # agent and quality: Phase 7 (tema_agent_raw is shared, like tema_hr_raw)
 
 
 def split_sql(text: str) -> list:
@@ -67,6 +67,7 @@ def retarget(sql: str, catalog: str = "workspace", prefix: str = "tema_hr") -> s
     if prefix != "tema_hr":
         sql = re.sub(r"\btema_hr_(" + "|".join(RENAMED_SCHEMAS) + r")\b", prefix + r"_\1", sql)
     if catalog != "workspace":
+        sql = re.sub(r"(VARIABLE\s+tema_catalog\s+STRING\s+DEFAULT\s+)'workspace'", r"\1'" + catalog + "'", sql)
         sql = re.sub(r"\bworkspace(?=\.)", catalog, sql)
         sql = re.sub(r"(?i)(CATALOG\s+)workspace\b", r"\1" + catalog, sql)
     return sql

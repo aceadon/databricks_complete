@@ -6,6 +6,7 @@
 | [`01_check_my_work`](01_check_my_work.py) | Compares your `tema_hr_*` schemas with the lab checkpoints and with the reference, week by week |
 | [`sql_runner`](sql_runner.py) | Helpers both notebooks use (splitting `.sql` files into statements, renaming schemas) |
 | [`snapshots/retention_metrics_week04.sql`](snapshots/retention_metrics_week04.sql) | `retention_metrics` as it was after Week 4, before the Week 10 part-time change |
+| [`snapshots/fact_hr_assistant_week13.sql`](snapshots/fact_hr_assistant_week13.sql), [`hr_assistant_metrics_week13.sql`](snapshots/hr_assistant_metrics_week13.sql) | The HR assistant fact table and metric view as they were after Week 13: straight from raw logs, before the Week 14 pipeline and the Week 16 data status |
 
 ## How the build stays out of your way
 
@@ -15,7 +16,7 @@ To use the reference *as* your build (for example to catch up and start at week 
 
 ## Build "through week N"
 
-The labs change one definition along the way: in Week 10, part-time employees leave the attrition rates, which moves October 2026 attrition from 13.1% to 12.9%. Set `through_week` on both notebooks to the week you've finished, and both use the matching definition. The check notebook also recognises the other definition and marks it 🟡 with an explanation, rather than ❌.
+The labs change one definition along the way: in Week 10, part-time employees leave the attrition rates, which moves October 2026 attrition from 13.1% to 12.9%. Set `through_week` on both notebooks to the week you've finished, and both use the matching definition. The data quality weeks change things too: the HR assistant fact table is rebuilt on cleaned logs in Week 14 (31,784 → 33,820 rows), the health checks are replayed once a day from 14 September to 31 October at Week 15 (the build does this for you, in place of an hourly job), and the metric view gains `data_status` in Week 16. Weeks 13 to 16 need `hr_people_analytics/data_quality/00_generate_agent_logs.py` run first; the build stops with a message if the logs are missing. It builds the silver tables with `pipeline/silver_without_pipeline.sql`; the Lakeflow pipeline, jobs, alerts, Genie Agent and Slack app are set up by hand from the Week 14 to 16 labs. The check notebook also recognises the other definition and marks it 🟡 with an explanation, rather than ❌.
 
 ## Comparing what a query can't check
 

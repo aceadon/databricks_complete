@@ -17,6 +17,10 @@ One sheet per week of the [zero to semantic hero plan](../plan/zero-to-semantic-
 | 10 | [Metrics as code](week-10-metrics-as-code.md) | 5 | A metric change that goes from pull request to workspace |
 | 11 | [BI tools and cross-domain questions](week-11-bi-and-cross-domain.md) | 5 | People metrics next to ad revenue, and a tool comparison |
 | 12 | [Capstone: the pilot proposal](week-12-capstone-pilot-proposal.md) | 6 | A proposal and a 30-minute demo for work |
+| 13 | [Meet Tema Assist, and get the answer wrong](week-13-meet-tema-assist.md) | 7 | The agent logs joined to the org, a VP's wrong answer, and the five upstream problems behind it |
+| 14 | [Catch it at the door: pipeline expectations, contracts and lineage](week-14-pipeline-expectations-and-contracts.md) | 7 | A pipeline that fixes the row-level problems, a data contract, and everything downstream mapped |
+| 15 | [Health checks, incidents and alerts](week-15-monitoring-and-alerts.md) | 7 | Checks that open and close incidents themselves, and alerts to the HR Analytics team |
+| 16 | [The guardrail: warn the person asking](week-16-the-guardrail.md) | 7 | Genie, Slack and agents that lead with the warning, and a runbook |
 
 ## How each sheet works
 
@@ -51,6 +55,20 @@ Checkpoints quote numbers from Tema generated at **5,000 people** with the defau
 | Highest trailing 12-month attrition by division | Trust & Safety 22.2%, AI 20.6% |
 | Median days to fill since May 2025, AI vs rest | 67 vs 41 |
 | eNPS, 2023-H1 → 2026-H1 | −7.1 → +16.7 |
+
+**Weeks 13 to 16** (Tema Assist logs from `data_quality/00_generate_agent_logs.py`, 5,000 run):
+
+| Fact (5,000 run) | Value |
+|---|---|
+| Orchestrator requests / routed to HR | 116,135 / 36,003 |
+| HR subagent rows delivered | 33,989 |
+| Rows after the Week 14 pipeline (silver and fact) | 33,820 (Week 13 naive fact: 31,784) |
+| Largest VP org | Gabriel Sharma, VP of Trust & Safety Operations (811 people) |
+| Gabriel's requests, week of 5 Oct, naive vs routed | 197 vs 529 (September averages about 522 routed) |
+| The gap, 2 to 9 Oct | 1,983 of 4,166 routed HR requests logged (about 52% missing) |
+| Gap detected in the daily replay | 3 Oct, 07:00 UTC; becomes a `known_gap` after 96 hours |
+
+At 70,000 people (for demos), Gabriel's week of 5 October shows 421 logged against 1,125 routed, about the same as September (about 1,073 a week).
 
 ## Ground rules
 

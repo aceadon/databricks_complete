@@ -7,7 +7,7 @@
 # MAGIC | Widget | Default | What it does |
 # MAGIC |---|---|---|
 # MAGIC | `catalog` | `workspace` | Where your schemas live |
-# MAGIC | `my_prefix` | `tema_hr` | Your schemas: `tema_hr_gold`, `tema_hr_semantic`, `tema_hr_secure` |
+# MAGIC | `my_prefix` | `tema_hr` | Your schemas: `tema_hr_gold`, `tema_hr_semantic`, `tema_hr_secure` (and from week 13 `tema_hr_agent`, `tema_hr_quality`) |
 # MAGIC | `reference_prefix` | `tema_ref` | The schemas `00_build_reference` built. Leave it blank to compare with the lab numbers only |
 # MAGIC | `through_week` | `12` | Check weeks up to this one. Later weeks are left out, so nothing shows as missing before you've done it |
 # MAGIC
@@ -21,7 +21,7 @@
 # MAGIC Expected numbers are for Tema at **5,000 people** (seed 42). If you generated another size, the notebook compares you with
 # MAGIC the reference build instead, which needs `00_build_reference` run on the same data.
 # MAGIC
-# MAGIC Weeks 0, 6, 7, 10 and 12 also produce things a query can't check (notes, a dashboard, Genie scores, a bundle deploy, a proposal).
+# MAGIC Weeks 0, 6, 7, 10, 12 and 13 to 16 also produce things a query can't check (notes, a dashboard, Genie scores, a bundle deploy, a proposal).
 # MAGIC The last cell lists them with the finished version to compare against.
 
 # COMMAND ----------
@@ -29,7 +29,7 @@
 dbutils.widgets.text("catalog", "workspace")
 dbutils.widgets.text("my_prefix", "tema_hr")
 dbutils.widgets.text("reference_prefix", "tema_ref")
-dbutils.widgets.dropdown("through_week", "12", [str(w) for w in range(0, 13)])
+dbutils.widgets.dropdown("through_week", "12", [str(w) for w in range(0, 17)])
 
 CATALOG = dbutils.widgets.get("catalog").strip()
 MINE = dbutils.widgets.get("my_prefix").strip()
@@ -40,7 +40,7 @@ THROUGH = int(dbutils.widgets.get("through_week"))
 
 # MAGIC %md
 # MAGIC ## The checks
-# MAGIC Each check is one query returning one value. `{raw}`, `{gold}`, `{sem}` and `{sec}` are filled in with your schemas
+# MAGIC Each check is one query returning one value. `{raw}`, `{gold}`, `{sem}`, `{sec}`, `{agraw}`, `{agent}` and `{quality}` are filled in with your schemas
 # MAGIC (or the reference's). `expected` is the 5,000-person checkpoint value; `alternatives` are known, explainable other answers.
 
 # COMMAND ----------
@@ -65,6 +65,15 @@ M = "hr_people_analytics/metrics"
 G = "hr_people_analytics/gold"
 V = "hr_people_analytics/governance"
 ret = f"{M}/retention_metrics.sql" if PART_TIME else "reference/snapshots/retention_metrics_week04.sql"
+DQ = "hr_people_analytics/data_quality"
+hr_fact = f"{DQ}/02_fact_hr_assistant.sql" if THROUGH >= 14 else "reference/snapshots/fact_hr_assistant_week13.sql"
+GABRIEL = "vp_name = 'Gabriel Sharma'"
+
+def fact_rows():
+    """The HR assistant fact table changes in Week 14 (built on silver). Return (expected, alternatives)."""
+    if THROUGH >= 14:
+        return 33820, {31784: "Still the Week 13 version (raw logs, INNER JOIN): rebuild it on tema_hr_agent.hr_assistant_events with a LEFT JOIN."}
+    return 31784, {33820: "Already the Week 14 version, built on silver. Fine."}
 
 CHECKS = [
   # week, check, sql, expected (5,000 people), alternatives, reference file
@@ -137,6 +146,34 @@ CHECKS = [
   (11, "fact_business_monthly rows", "SELECT COUNT(*) FROM {gold}.fact_business_monthly", 46, {}, f"{G}/10_fact_ad_revenue.sql"),
   (11, "Ad revenue 2025-Q2, $M", mv("business_metrics", "ad_revenue", "quarter = '2025-Q2'", 1e-6), 792.0, {}, f"{M}/business_metrics.sql"),
   (11, "Revenue per employee 2025-Q2, $k", "SELECT ROUND((SELECT MEASURE(ad_revenue) FROM {sem}.business_metrics WHERE quarter = '2025-Q2') / (SELECT MEASURE(headcount) FROM {sem}.workforce_metrics WHERE quarter = '2025-Q2') / 1000, 1)", 189.6, {63.7: "Headcount was summed over the quarter (12,429) instead of quarter-end."}, f"{M}/business_metrics.sql"),
+
+  (13, "Tema Assist: orchestrator requests", "SELECT COUNT(*) FROM {agraw}.orchestrator_requests", 116135, {}, f"{DQ}/00_generate_agent_logs.py"),
+  (13, "Tema Assist: HR subagent rows delivered", "SELECT COUNT(*) FROM {agraw}.hr_subagent_events", 33989, {}, f"{DQ}/00_generate_agent_logs.py"),
+  (13, "hr_cases from agent hand-offs and other sources", "SELECT COUNT(*) FROM {raw}.hr_cases", 6463, {}, f"{DQ}/00_generate_agent_logs.py"),
+  (13, "dim_reporting_line rows", "SELECT COUNT(*) FROM {gold}.dim_reporting_line", 7207, {}, f"{DQ}/01_reporting_line.sql"),
+  (13, "Gabriel Sharma's org (people ever employed)", "SELECT COUNT(*) FROM {gold}.dim_reporting_line WHERE " + GABRIEL, 811, {}, f"{DQ}/01_reporting_line.sql"),
+  (13, "fact_hr_assistant_events rows", "SELECT COUNT(*) FROM {gold}.fact_hr_assistant_events", *fact_rows(), hr_fact),
+  (13, "Gabriel's requests, week of 5 Oct (the 'drop')", mv("hr_assistant_metrics", "requests", GABRIEL + " AND week = '2026-10-05'", 1, 0), 197, {}, hr_fact),
+
+  (14, "Silver hr_assistant_events rows", "SELECT COUNT(*) FROM {agent}.hr_assistant_events", 33820, {}, f"{DQ}/pipeline/hr_assistant_pipeline.sql"),
+  (14, "HR requests the orchestrator routed", "SELECT COUNT(*) FROM {agent}.orchestrator_hr_requests", 36003, {}, f"{DQ}/pipeline/hr_assistant_pipeline.sql"),
+  (14, "Days below 95% complete", "SELECT COUNT(*) FROM {agent}.hr_telemetry_daily_completeness WHERE logged_events < 0.95 * routed_requests", 8, {}, f"{DQ}/pipeline/hr_assistant_pipeline.sql"),
+  (14, "Silver rows still saying handed_off (must be 0)", "SELECT COUNT(*) FROM {agent}.hr_assistant_events WHERE outcome = 'handed_off'", 0, {}, f"{DQ}/pipeline/hr_assistant_pipeline.sql"),
+  (14, "Gabriel's requests, week of 14 Sep (after the requester fix)", "SELECT COUNT(*) FROM {gold}.fact_hr_assistant_events WHERE " + GABRIEL + " AND week_start = '2026-09-14'", 534, {267: "The renamed requester rows are still lost: fall back to requester_employee_id in silver."}, f"{DQ}/02_fact_hr_assistant.sql"),
+  (14, "accepted_values rows", "SELECT COUNT(*) FROM {quality}.accepted_values", 8, {}, f"{DQ}/04_contract_and_lineage.sql"),
+  (14, "contract_columns rows", "SELECT COUNT(*) FROM {quality}.contract_columns", 14, {}, f"{DQ}/04_contract_and_lineage.sql"),
+
+  (15, "Incidents after the replay through October", "SELECT COUNT(*) FROM {quality}.data_incidents", 5, {}, f"{DQ}/06_health_checks.sql"),
+  (15, "The October gap is a known_gap", "SELECT COUNT(*) FROM {quality}.data_incidents WHERE incident_id = 'hr_assistant-completeness-20261002' AND status = 'known_gap'", 1, {}, f"{DQ}/06_health_checks.sql"),
+  (15, "The October gap was detected 3 Oct 07:00", "SELECT COUNT(*) FROM {quality}.data_incidents WHERE incident_id = 'hr_assistant-completeness-20261002' AND detected_as_of = TIMESTAMP'2026-10-03 07:00:00'", 1, {}, f"{DQ}/07_backtest_health_checks.py"),
+  (15, "Incidents still open after the replay (must be 0)", "SELECT COUNT(*) FROM {quality}.data_incidents WHERE status = 'open'", 0, {}, f"{DQ}/06_health_checks.sql"),
+  (15, "Days marked known_gap", "SELECT COUNT(*) FROM {quality}.daily_data_status WHERE status = 'known_gap'", 8, {}, f"{DQ}/06_health_checks.sql"),
+
+  (16, "data_caveat warns for 5 to 11 Oct (1 = yes)", "SELECT CAST({quality}.data_caveat('hr_assistant', DATE'2026-10-05', DATE'2026-10-11') IS NOT NULL AS INT)", 1, {}, f"{DQ}/09_guardrail.sql"),
+  (16, "data_caveat is silent for 7 to 13 Sep (must be 0)", "SELECT CAST({quality}.data_caveat('hr_assistant', DATE'2026-09-07', DATE'2026-09-13') IS NOT NULL AS INT)", 0, {}, f"{DQ}/09_guardrail.sql"),
+  (16, "hr_assistant_usage: Gabriel routed, week of 5 Oct", "SELECT requests_routed_to_hr FROM {quality}.hr_assistant_usage('Gabriel Sharma', DATE'2026-10-05', DATE'2026-10-11')", 529, {}, f"{DQ}/09_guardrail.sql"),
+  (16, "Metric view: days with data issues, Gabriel, week of 5 Oct", mv("hr_assistant_metrics", "days_with_data_issues", GABRIEL + " AND week = '2026-10-05'", 1, 0), 5, {}, f"{DQ}/03_hr_assistant_metrics.sql"),
+  (16, "Open data issues users see", "SELECT COUNT(*) FROM {quality}.open_data_issues", 1, {}, f"{DQ}/09_guardrail.sql"),
 ]
 
 # COMMAND ----------
@@ -144,7 +181,8 @@ CHECKS = [
 def fill(sql, prefix):
     return sql.format(cat=CATALOG, raw=f"{CATALOG}.tema_hr_raw",
                       gold=f"{CATALOG}.{prefix}_gold", sem=f"{CATALOG}.{prefix}_semantic", sec=f"{CATALOG}.{prefix}_secure",
-                      gold_name=f"{prefix}_gold", sec_name=f"{prefix}_secure")
+                      gold_name=f"{prefix}_gold", sec_name=f"{prefix}_secure",
+                      agraw=f"{CATALOG}.tema_agent_raw", agent=f"{CATALOG}.{prefix}_agent", quality=f"{CATALOG}.{prefix}_quality")
 
 def value(sql, prefix):
     try:
@@ -211,3 +249,7 @@ for w, s in sorted(summary.items()):
 # MAGIC | 10 | `databricks.yml`, the part-time pull request, OSI notes | `databricks.yml`, `docs/metric-definitions.md`, `docs/semantic-tools-comparison.md` |
 # MAGIC | 11 | BI connection notes and the tools comparison | `docs/bi-connection-notes.md`, `docs/semantic-tools-comparison.md` |
 # MAGIC | 12 | The pilot proposal and the 30-minute demo | `docs/pilot-proposal.md`, `docs/demo-script.md` |
+# MAGIC | 13 | The five problems and what each did to the VP's answer | `solutions/week-13-five-problems.sql`, `docs/data-quality-runbook.md` |
+# MAGIC | 14 | The pipeline and its event log, the data contract, lineage | `data_quality/pipeline/`, `data_quality/contracts/hr_subagent_events.yml` |
+# MAGIC | 15 | The hourly job, data quality monitoring, notification destinations and the three alerts | `data_quality/README.md`, `data_quality/08_alert_queries.sql` |
+# MAGIC | 16 | HR Assistant Insights, its benchmark, Genie in Slack, the runbook, the data quality demo | `genie/hr_assistant_insights.md`, `docs/data-quality-runbook.md`, `docs/demo-script-data-quality.md` |
