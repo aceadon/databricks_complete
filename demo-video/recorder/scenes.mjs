@@ -478,7 +478,12 @@ const DQ_INCIDENTS_SQL = (q) => `SELECT incident_id, status, affected_start, aff
        round(missing_share, 2) AS missing_share, likely_cause, downstream_assets
 FROM ${q.quality}.data_incidents
 ORDER BY affected_start;`;
-const DQ_CAVEAT_SQL = (q) => `SELECT ${q.quality}.data_caveat('hr_assistant', '2026-10-05', '2026-10-11') AS warning;`;
+// One sentence per row, so the whole warning is readable in the grid (a single cell is cut off).
+const DQ_CAVEAT_SQL = (q) => `SELECT explode(split(${q.quality}.data_caveat('hr_assistant', '2026-10-05', '2026-10-11'), '(?<=[.:]) ')) AS warning;`;
+const DQ_TAGS_SQL = (q) => `SELECT schema_name, table_name, tag_name, tag_value
+FROM ${q.semantic.split('.')[0]}.information_schema.table_tags
+WHERE tag_name = 'data_health'
+  AND schema_name IN ('${q.semantic.split('.')[1].replace(/_semantic$/, '')}_gold', '${q.semantic.split('.')[1]}');`;
 
 /** Never record a personal email address (Slack shows them in profiles and app sign-in screens). */
 async function noEmailOnScreen(d) {
@@ -628,16 +633,18 @@ const DQ_SCENES = {
       await d.focus(hit, {zoom: 1.5, pad: 200});
       await d.hold(4);
       d.unfocus();
+      // The tag: Catalog Explorer doesn't show a metric view's tags on its Overview, so show them from information_schema.
+      await replaceSql(d, DQ_TAGS_SQL(q));
+      await runQuery(d, c);
+      const tag = await d.waitForText(/known_gaps/, {max: 30});
+      if (tag) await d.focus(tag, {zoom: 1.6, pad: 220});
+      else d.log('  (no data_health tag: run 10_health_tags.sql)');
+      await d.hold(3.5);
+      d.unfocus();
       d.label('Catalog Explorer: hr_assistant_metrics');
       await d.goto(q.exploreUrl);
-      await d.settle({min: 2, quiet: 2, max: 60});
+      await d.settle({min: 3, quiet: 3, max: 45});
       await d.hold(1);
-      await d.settle({min: 3, quiet: 3, max: 45}); // the Tags column loads late
-      const tag = await d.waitForText(/known_gaps/, {max: 30});
-      if (!tag) d.log('  (the known_gaps tag never showed: run 10_health_tags.sql)');
-      if (tag) await d.focus(tag, {zoom: 1.8, pad: 160});
-      await d.hold(3);
-      d.unfocus();
       await d.scroll(520, {steps: 24, at: {x: d.viewport.width * 0.55, y: d.viewport.height * 0.6}});
       const field = await d.waitForText(/days_with_data_issues|data_status/, {max: 10});
       if (field) await d.focus(field, {zoom: 1.6, pad: 200});
