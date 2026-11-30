@@ -176,7 +176,7 @@ const SlackReply: React.FC = () => {
     <AbsoluteFill style={{background: `rgba(13,27,38,${0.55 * p})`, opacity: out, alignItems: 'center', justifyContent: 'center'}}>
       <div style={{transform: `translateY(${(1 - p) * 80}px) scale(${0.96 + 0.04 * p})`, opacity: p, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22}}>
         <div style={{fontFamily: 'Inter, sans-serif', fontSize: 30, fontWeight: 700, color: '#F4F7FA', letterSpacing: 3, textTransform: 'uppercase'}}>The same answer, in Slack</div>
-        <Img src={staticFile(SLACK_REPLY)} style={{maxWidth: 1500, maxHeight: 820, borderRadius: 16, boxShadow: '0 20px 60px rgba(0,0,0,0.5)', background: 'white'}} />
+        <Img src={staticFile(SLACK_REPLY)} style={{maxWidth: 1500, maxHeight: 820, borderRadius: 16, boxShadow: '0 20px 60px rgba(0,0,0,0.5)', background: 'white', padding: 24}} />
       </div>
     </AbsoluteFill>
   );
