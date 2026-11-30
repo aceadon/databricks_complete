@@ -5,7 +5,7 @@
 //        npm run assemble -- T2      (one)
 //        npm run assemble -- DQ DQ-Genie   (the data quality video: Slack take, Genie UI take)
 import {execFileSync} from 'node:child_process';
-import {cpSync, existsSync, mkdirSync, readdirSync} from 'node:fs';
+import {cpSync, existsSync, mkdirSync, readdirSync, renameSync, statSync} from 'node:fs';
 
 mkdirSync('public/audio', {recursive: true});
 if (existsSync('../audio')) {
@@ -20,6 +20,14 @@ const videos = process.argv.slice(2).length ? process.argv.slice(2) : ['T1', 'T2
 mkdirSync('../renders/final', {recursive: true});
 for (const v of videos) {
   const out = `../renders/final/${v}.mp4`;
+  // Never overwrite an earlier render: keep it under its own time stamp, e.g. DQ-Genie_2026-11-29_1942.mp4.
+  if (existsSync(out)) {
+    const t = statSync(out).mtime;
+    const p = (n) => String(n).padStart(2, '0');
+    const kept = `../renders/final/${v}_${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}_${p(t.getHours())}${p(t.getMinutes())}.mp4`;
+    if (!existsSync(kept)) renameSync(out, kept);
+    console.log(`Kept the previous ${v}.mp4 as ${kept}`);
+  }
   console.log(`Rendering ${v} -> ${out}`);
   const args = ['remotion', 'render', 'src/index.ts', `FullVideo-${v}`, out, '--codec=h264', '--crf=18', '--log=error'];
   if (process.env.BROWSER) args.push(`--browser-executable=${process.env.BROWSER}`);
