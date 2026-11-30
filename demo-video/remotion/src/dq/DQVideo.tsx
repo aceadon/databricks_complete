@@ -2,7 +2,7 @@
 // demo-video/data-quality/scenes.json. Two takes of the VP scene: FullVideo-DQ uses DQ-09 (Slack),
 // FullVideo-DQ-Genie swaps in DQ-09b (the Genie UI). Keep whichever works best.
 import React from 'react';
-import {AbsoluteFill, Audio, CalculateMetadataFunction, Sequence, interpolate, staticFile, useCurrentFrame} from 'remotion';
+import {AbsoluteFill, Audio, CalculateMetadataFunction, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import scenesJson from '../../../data-quality/scenes.json';
 import durationsJson from '../../../data-quality/durations.json';
 import {C} from '../theme';
@@ -49,7 +49,29 @@ const PLAN: Record<string, Part[]> = {
   'DQ-12': [{g: 'DQ-End', hold: 3}], // hold the end card three seconds after the narration
 };
 
-type Block = {from: number; len: number; part: Part; sceneId: string; cap?: Capture | null; k?: number};
+type Block = {from: number; len: number; part: Part; sceneId: string; cap?: Capture | null; k?: number; slackAt?: number};
+
+// The Genie UI take ends on "The same agent answers in Slack": from that phrase, Genie's reply in Slack slides in
+// over the recording. Put a screenshot of just the reply (no question, no names) at remotion/public/slack/genie-reply.png.
+const SLACK_REPLY = 'slack/genie-reply.png';
+const SLACK_CUE = /same agent answers/i;
+
+/** Frame (from the start of the scene) where `re` is spoken: from the clip's captions, else a guess from the text. */
+const cueFrame = async (sceneId: string, re: RegExp, text: string): Promise<number> => {
+  try {
+    const r = await fetch(staticFile(`audio/${sceneId}.srt`));
+    if (r.ok) {
+      const first = re.source.split(' ')[0];
+      for (const b of (await r.text()).split(/\r?\n\r?\n/)) {
+        const m = b.match(/(\d+):(\d+):(\d+),(\d+) -->/);
+        if (m && new RegExp(first, 'i').test(b)) return Math.max(0, Math.round((+m[1] * 3600 + +m[2] * 60 + +m[3] + +m[4] / 1000) * FPS) - 6);
+      }
+    }
+  } catch {}
+  const plain = text.replace(/<[^>]+>/g, '');
+  const i = plain.search(re);
+  return Math.round((i < 0 ? 0.85 : i / plain.length) * sec(sceneId) * FPS);
+};
 type Props = {take: 'slack' | 'genie'; blocks: Block[]; audio: {id: string; from: number}[]};
 
 const exists = async (path: string) => {
@@ -91,9 +113,14 @@ export const calcDQVideo: CalculateMetadataFunction<Props> = async ({props}) => 
       }
     }
     if (await exists(`audio/${s.id}.mp3`)) audio.push({id: s.id, from});
+    let slackAt: number | undefined;
+    if (SLACK_CUE.test(s.text) && (await exists(SLACK_REPLY))) {
+      slackAt = await cueFrame(s.id, SLACK_CUE, s.text);
+      fill = Math.max(fill, slackAt / FPS + 5); // at least 5 s of the Slack reply
+    }
     for (const part of parts) {
       const len = Math.ceil(('sec' in part && part.sec ? part.sec : fill) * FPS);
-      blocks.push({from, len, part, sceneId: s.id, cap, k});
+      blocks.push({from, len, part, sceneId: s.id, cap, k, slackAt: 'screen' in part ? slackAt : undefined});
       from += len;
     }
   }
@@ -113,6 +140,11 @@ export const DQVideo: React.FC<Props> = ({blocks, audio}) => (
       return (
         <Sequence key={i} from={b.from} durationInFrames={b.len}>
           <Fade len={b.len}>{Gr ? <Gr /> : <ScreenScene cap={b.cap ?? null} k={b.k ?? 1} sceneId={b.sceneId} />}</Fade>
+          {b.slackAt !== undefined && (
+            <Sequence from={b.slackAt} durationInFrames={Math.max(b.len - b.slackAt, 1)}>
+              <SlackReply />
+            </Sequence>
+          )}
           {b.sceneId === 'DQ-03' && (
             <>
               <Sequence from={15} durationInFrames={5 * FPS}>
@@ -133,3 +165,19 @@ export const DQVideo: React.FC<Props> = ({blocks, audio}) => (
     ))}
   </AbsoluteFill>
 );
+
+/** Genie's reply in Slack, cropped to the reply, sliding in over the Genie UI recording. */
+const SlackReply: React.FC = () => {
+  const f = useCurrentFrame();
+  const {fps, durationInFrames} = useVideoConfig();
+  const p = spring({frame: f, fps, config: {damping: 200}});
+  const out = interpolate(f, [durationInFrames - 8, durationInFrames], [1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  return (
+    <AbsoluteFill style={{background: `rgba(13,27,38,${0.55 * p})`, opacity: out, alignItems: 'center', justifyContent: 'center'}}>
+      <div style={{transform: `translateY(${(1 - p) * 80}px) scale(${0.96 + 0.04 * p})`, opacity: p, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 22}}>
+        <div style={{fontFamily: 'Inter, sans-serif', fontSize: 30, fontWeight: 700, color: '#F4F7FA', letterSpacing: 3, textTransform: 'uppercase'}}>The same answer, in Slack</div>
+        <Img src={staticFile(SLACK_REPLY)} style={{maxWidth: 1500, maxHeight: 820, borderRadius: 16, boxShadow: '0 20px 60px rgba(0,0,0,0.5)', background: 'white'}} />
+      </div>
+    </AbsoluteFill>
+  );
+};
