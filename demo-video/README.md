@@ -8,6 +8,8 @@ Three videos built from [`docs/demo-scripts-gap-selling.md`](../docs/demo-script
 | **T2** The 2-minute proof | ~2 min | Graphics + one SQL editor recording |
 | **T3** The 5-minute walk-through | ~5 min | Graphics + recordings of SQL, Catalog Explorer, Genie and the HRBP activity |
 
+For the whole pipeline explained end to end (every tool, why we use it, and what to use instead on a company stack), see [`HOW-WE-MAKE-THE-DEMO-VIDEOS.md`](HOW-WE-MAKE-THE-DEMO-VIDEOS.md).
+
 ## What's in this folder
 
 | Path | What it is |
