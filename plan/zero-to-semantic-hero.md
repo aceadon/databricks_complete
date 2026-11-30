@@ -92,7 +92,7 @@ The plan walks up this stack, building one connected project as you go.
 
 ## How to use this plan
 
-- **Pace:** about 12 weeks at 4 to 6 hours a week. Phases can stretch or compress.
+- **Pace:** about 12 weeks at 4 to 6 hours a week, plus 4 more weeks for Phase 7 (data quality). Phases can stretch or compress.
 - **Every phase ends with three things:** something you built, a checkpoint you can self-test against, and a "business translation" you can reuse at work.
 - **Weekly lab sheets:** [labs/](../labs/README.md) has one sheet per week with step-by-step instructions, a checkpoint with the numbers to expect, and a note on why it matters at work.
 - **Store your work in this repo** (`aceadon/databricks`) using Databricks Git folders, so it becomes a portfolio and a reusable template for your company.
@@ -333,6 +333,42 @@ HR data is where governance stops being theory. This phase is longer and richer 
 
 ---
 
+## Phase 7: Data quality: catch upstream problems and warn the person asking (weeks 13 to 16)
+
+The semantic layer makes numbers consistent. This phase makes sure they're **complete**, and that when they aren't, the people using them find out before they decide. It follows one incident end to end: Tema rolls out **Tema Assist**, a company-wide AI agent whose **HR subagent** answers questions about pay, leave and benefits. Engineering logs every interaction; HR joins those logs to employee and hierarchy data to see who uses it. Then a Friday logging release silently drops half of the HR subagent's events for a week, and a VP asks Genie in Slack why their org "stopped using" the assistant.
+
+**The scenario data:** [`hr_people_analytics/data_quality/00_generate_agent_logs.py`](../hr_people_analytics/data_quality/00_generate_agent_logs.py) builds Tema Assist's logs from the Tema employees, from the pilot (6 July 2026) to 31 October 2026, with **five planted upstream problems**: a renamed field (schema drift), a week-long completeness gap, a renamed value, late-arriving data and duplicates, each tied to a release in engineering's release log.
+
+| Table | What's in it | Rows at 70,000 / 5,000 employees (approx.) |
+|---|---|---|
+| `tema_agent_raw.orchestrator_requests` | Every request Tema Assist received and which subagent it routed to (an independent count) | 1.6 million / 116,000 |
+| `tema_agent_raw.hr_subagent_events` | The HR subagent's own telemetry: intent, outcome, latency, CSAT, case ID | 480,000 / 34,000 |
+| `tema_agent_raw.platform_releases` | Engineering's release log, with whether each release touches logging | 18 |
+| `tema_hr_raw.hr_cases` | The HR case system: every hand-off from the assistant opens a case (a second independent source) | 90,000 / 6,500 |
+
+**Learn**
+
+- The dimensions of data quality (completeness, timeliness, validity, consistency, uniqueness, accuracy), and why the dangerous problems are **dataset-level**: every row that arrived is valid, so row rules can't see what's missing.
+- **Lakeflow Spark Declarative Pipelines expectations**: warn, drop or fail on a rule; quarantine tables; aggregate expectations on a materialized view; the pipeline event log.
+- **Data contracts** (Open Data Contract Standard) and change management with the producing team.
+- **Unity Catalog lineage** (`system.access.table_lineage`) to find what's downstream of a broken table, and who reads it.
+- **Data quality monitoring** (anomaly detection for freshness and completeness) and **data profiling**.
+- **SQL alerts** and **notification destinations** (Slack and email), with templates that carry the incident.
+- **Guardrails for AI answers:** a status table and a Unity Catalog function that dashboards, Genie (including the **Genie app for Slack**) and agents all use, so the answer leads with the warning.
+
+**Build**
+
+1. *Week 13:* generate the logs, build the reporting line and the obvious fact table and metric view, answer the VP's question and get it wrong, then profile the logs and find all five problems.
+2. *Week 14:* a pipeline with expectations and quarantine that fixes the three row-level problems; a data contract and a check against it; lineage to everything downstream.
+3. *Week 15:* the `tema_hr_quality` schema and health checks that reconcile telemetry against the orchestrator and the HR case system, open, extend and resolve incidents themselves with a likely cause; data quality monitoring; and alerts to the **HR Analytics team** by Slack and email. Replay October hour by hour to prove when it would have known.
+4. *Week 16:* the guardrail: `data_caveat`, a metric view that carries `data_status`, the HR Assistant Insights Genie Agent, health tags, and **Genie in Slack warning the VP inline** when they ask about the gap week. Write the runbook: what's automatic, and what still needs a person.
+
+**Checkpoint:** in a replay of October, the HR Analytics team is alerted within the hour of the gap showing, and the VP's Slack question about the week of 5 October opens with the warning and the orchestrator's count, with nobody on the data team stepping in.
+
+**Business translation:** "Our AI assistant will answer leaders whether or not the data underneath is whole. Here's how we make sure it tells them when it isn't." Lead with an industry story (Week 13 has four) and the replay's timeline: the problem was knowable nine days before the VP asked.
+
+---
+
 ## Credentials worth considering
 
 - **Databricks Certified Data Analyst Associate**: closest match to this plan (SQL, dashboards, Genie, Unity Catalog).
@@ -374,7 +410,7 @@ Check Databricks Academy for current exam guides, since exam content gets refres
 README.md
 plan/
   zero-to-semantic-hero.md      this plan
-labs/                           one lab sheet per week (weeks 0 to 12)
+labs/                           one lab sheet per week (weeks 0 to 16)
 hr_people_analytics/
   README.md                     dataset overview, run order, schema naming
   00_generate_hr_data.py        synthetic Tema data generator (Phase 0)
@@ -383,11 +419,14 @@ hr_people_analytics/
   dashboards/                   dashboard definitions (Phase 3)
   genie/                        Genie Agent instructions and benchmark (Phase 3)
   governance/                   HRBP access model and activity (Phase 4)
+  data_quality/                 Tema Assist logs, pipeline, contract, health checks, alerts and guardrail (Phase 7)
 docs/
   metric-definitions.md         template with two worked examples (Phase 2)
   gold-table-checklist.md       (Phase 1)
   people-data-governance-model.md   template (Phase 4)
   pilot-proposal.md             template (Phase 6)
+  data-contract-template.yml    (Phase 7)
+  data-quality-runbook.md       template (Phase 7)
 ```
 
 Work on a branch and merge into `main` through a pull request, so each phase's changes are reviewable, the same way you'd want metric changes reviewed at work.
@@ -405,3 +444,4 @@ Work on a branch and merge into `main` through a pull request, so each phase's c
 | 4 | Governance and trust | 8 to 9 | ☑ |
 | 5 | Tooling and ecosystem | 10 to 11 | ☑ |
 | 6 | Capstone and champion plan | 12+ | ☑ |
+| 7 | Data quality and guardrails | 13 to 16 | ☐ |

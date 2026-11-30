@@ -1,0 +1,16 @@
+{
+  "DQ-01": 26.5,
+  "DQ-02": 29.2,
+  "DQ-03": 22.4,
+  "DQ-04": 27.2,
+  "DQ-05": 9.3,
+  "DQ-06": 22.9,
+  "DQ-07": 14.0,
+  "DQ-08": 12.1,
+  "DQ-09": 22.9,
+  "DQ-10": 25.2,
+  "DQ-11": 21.2,
+  "DQ-12": 28.8,
+  "DQ-09b": 26.1,
+  "_source": "estimate from word count (narrate.py replaces these with real clip lengths)"
+}

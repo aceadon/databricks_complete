@@ -1,0 +1,78 @@
+# Data contract: Tema Assist HR subagent telemetry
+# Finished state of labs/week-14, step 7. An agreement between the team that produces the data (AI Platform)
+# and the teams that use it (HR Analytics, HR Tech). Loosely follows the Open Data Contract Standard (ODCS v3):
+# what the data is, its schema, its quality rules and its service levels, and who to call.
+# Checked automatically by 04_contract_and_lineage.sql (schema) and 06_health_checks.sql (quality and SLAs).
+# SYNTHETIC: Tema is a fictional company.
+
+apiVersion: v3.0.0
+kind: DataContract
+id: tema-assist-hr-subagent-events
+name: Tema Assist HR subagent events
+version: 1.1.0          # 1.0.0 at launch; 1.1.0 adds requester_employee_id (deprecated) after the Sep 2026 rename
+status: active
+domain: people
+dataProduct: tema-assist-telemetry
+
+description:
+  purpose: >
+    One row per request the HR subagent of Tema Assist handled. HR joins it to employee and hierarchy data to
+    measure adoption, resolution and hand-offs by org.
+  usage: Reporting on HR assistant use by org and over time; health checks; Genie and agent answers.
+  limitations: >
+    Telemetry only: it can miss requests (compare with orchestrator_requests). employee_id identifies an employee;
+    never join on it outside governed HR schemas.
+
+team:
+  - role: producer owner
+    name: AI Platform (engineering)
+    contact: "#ai-platform-oncall"
+  - role: consumer owner
+    name: HR Analytics
+    contact: "#hr-analytics-data-alerts"
+  - role: consumer
+    name: HR Tech, People Ops
+
+servers:
+  - server: tema-workspace
+    type: databricks
+    catalog: workspace     # your tema_catalog
+    schema: tema_agent_raw
+    table: hr_subagent_events
+
+schema:
+  - name: hr_subagent_events
+    physicalType: table
+    properties:
+      - { name: event_id,              logicalType: string,    required: true,  unique: true,  description: "Unique per HR subagent event. Retries must reuse it." }
+      - { name: request_id,            logicalType: string,    required: true,  description: "Joins to orchestrator_requests.request_id." }
+      - { name: employee_id,           logicalType: integer,   required: true,  description: "Tema employee who asked. Must never be renamed or emptied." }
+      - { name: requester_employee_id, logicalType: integer,   required: false, description: "DEPRECATED. Only set by HR subagent 2.12.0 (Sep 16 to 21 2026). Consumers fall back to it when employee_id is empty." }
+      - { name: event_ts,              logicalType: timestamp, required: true,  description: "When the subagent answered (UTC)." }
+      - { name: channel,               logicalType: string,    required: true,  enum: [slack, web, mobile] }
+      - { name: intent,                logicalType: string,    required: true,  enum: [pto_balance, payslip_question, benefits, leave_request, policy_question, org_lookup, internal_mobility, other] }
+      - { name: tool_calls,            logicalType: integer,   required: true }
+      - { name: latency_ms,            logicalType: integer,   required: true,  description: "Milliseconds, 0 to 120000." }
+      - { name: outcome,               logicalType: string,    required: true,  enum: [resolved, escalated, abandoned, error], description: "handed_off (from 2.15.0) is accepted as a synonym of escalated." }
+      - { name: case_id,               logicalType: string,    required: false, description: "HR case opened on hand-off. Matches tema_hr_raw.hr_cases.case_id." }
+      - { name: csat,                  logicalType: integer,   required: false, enum: [-1, 1] }
+      - { name: subagent_version,      logicalType: string,    required: true }
+      - { name: _ingested_at,          logicalType: timestamp, required: true,  description: "When the row landed in Databricks (UTC)." }
+
+quality:
+  - { rule: completeness, description: "At least 99% of requests the orchestrator routed to HR appear here, per day.", mustBeGreaterOrEqualTo: 0.99 }
+  - { rule: uniqueness,   column: event_id, description: "No duplicate event_id." }
+  - { rule: reconciliation, description: "Every agent_handoff case in tema_hr_raw.hr_cases has an event with that case_id." }
+
+slaProperties:
+  - { property: latency,   value: 30, unit: minutes, description: "Rows land within 30 minutes of event_ts." }
+  - { property: frequency, value: continuous }
+  - { property: retention, value: 400, unit: days }
+
+changeManagement:
+  # The part that would have prevented the October gap.
+  - Any release with touches_logging = true is announced in #hr-analytics-data-alerts 2 working days before it ships.
+  - Renaming, removing or changing the meaning of a column or an enum value is a breaking change: it needs a new
+    contract version, a deprecation period of 30 days with both old and new fields, and sign-off from HR Analytics.
+  - Logging releases run the contract check (04_contract_and_lineage.sql) in staging; a failure blocks the deploy.
+  - No logging releases on Fridays or before a holiday.

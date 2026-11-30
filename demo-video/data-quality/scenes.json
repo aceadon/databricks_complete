@@ -1,0 +1,107 @@
+{
+  "about": "Single source of truth for the data quality demo video (Phase 7): every scene's visual, on-screen action and narration. narrate.py turns 'text' into one audio file per scene (Eleven v4, demo-voice-remix1); build_shot_list.py turns this file into shot-list.md. Edit here, then re-run both. Numbers are for Tema at 70,000 people after the full replay. Synthetic data only.",
+  "videos": [
+    {
+      "id": "DQ",
+      "title": "When the logs go quiet: data quality that warns the person asking",
+      "length_target": "about 5 minutes",
+      "notes": "Graphics open, divide and close it; the middle is the SQL editor, Slack and Catalog Explorer, on the 70,000-person data. Record in two sessions (details in docs/demo-script-data-quality.md, 'Before recording'). Session A, the replay as of 3 Oct 07:00: DQ-06 and DQ-07. Session B, all logs loaded and the checks replayed through October: DQ-03, DQ-09 and DQ-10. Needs the HR Assistant Insights Genie Agent, a demo Slack workspace with #hr-analytics-data-alerts and a member named 'Gabriel Sharma (demo)', and the Genie app for Slack pinned to HR Assistant Insights. Close the Genie right-hand pane and any account menus before every take: no personal email or account details on screen.",
+      "scenes": [
+        {
+          "id": "DQ-01",
+          "visual": "graphic",
+          "graphic": "TitleCard: 'When the logs go quiet', then StoryCard: Unity Software 2022",
+          "action": "None.",
+          "text": "In 2022, Unity Software told investors that taking in bad data from one large customer, along with a fault in its own platform, had degraded its ad targeting tool. It put the cost at about 110 million dollars of revenue. <break time=\"0.4s\" /> The lesson for anyone building on someone else's data: check it on the way in, and tell the people using it when it's wrong."
+        },
+        {
+          "id": "DQ-02",
+          "visual": "graphic",
+          "graphic": "AgentDiagram: employee asks Tema Assist, the orchestrator routes to the HR subagent, logs flow to Databricks and join the HR org data",
+          "action": "None.",
+          "text": "Here's the version of that story that's coming for HR. Tema, a fictional company of 70,000 people, rolled out a company-wide AI agent. When someone asks about pay, leave or benefits, it hands the question to an HR subagent. Engineering owns the logs. HR joins them to the org chart, so leaders can see who uses it. <break time=\"0.3s\" /> And nobody in HR is told when engineering changes how those logs are written."
+        },
+        {
+          "id": "DQ-03",
+          "visual": "screen",
+          "graphic": "LowerThird: 'Ashley · HR Tech, People Ops' then 'Tema is fictional: 70,000 synthetic people'",
+          "action": "SQL editor: weekly MEASURE(requests) from tema_hr_semantic.hr_assistant_metrics WHERE vp_name = 'Gabriel Sharma', weeks of 7 Sep to 12 Oct (select only week and requests, not the data status fields). Run it; the recorder zooms onto the week of 5 October (421). The schema is tema_ref_semantic in the reference build.",
+          "text": "This is HR assistant usage for one VP's org, by week. September is steady, at about a thousand requests a week. Then the week of October fifth drops to 421. Down sixty percent. <break time=\"0.3s\" /> If you're that VP, deciding how many HR coordinators to fund for open enrollment, that drop looks like a real answer."
+        },
+        {
+          "id": "DQ-04",
+          "visual": "graphic",
+          "graphic": "TwoCounts: telemetry 421 vs orchestrator 1,125 for the week of 5 Oct, with the release marker 'HR subagent 2.14.0, Fri 2 Oct 16:00'",
+          "action": "None.",
+          "text": "It isn't. On a Friday afternoon, engineering shipped a new logging exporter for Slack and mobile. It dropped about half of the HR subagent's events for a week. The agent's own front door, the orchestrator, logged 1,125 HR requests from that org that week. Slightly more than September. <break time=\"0.3s\" /> Every row that arrived was valid. A rule on each row can't see the rows that never came."
+        },
+        {
+          "id": "DQ-05",
+          "visual": "graphic",
+          "graphic": "SectionCard 1: 'Know within the hour' (who: the HR Analytics team)",
+          "action": "None.",
+          "text": "So the fix has two halves. First, the team that owns the numbers has to know, without anyone noticing a strange chart."
+        },
+        {
+          "id": "DQ-06",
+          "visual": "screen",
+          "graphic": "None",
+          "action": "SQL editor: run 06_health_checks.sql's summary query, then SELECT incident_id, status, affected_start, missing_share, likely_cause, downstream_assets FROM tema_hr_quality.data_incidents. Highlight the completeness row for 2 Oct and its likely_cause (HR subagent 2.14.0).",
+          "text": "Every hour, health checks compare the HR logs with two sources engineering can't break the same way. The orchestrator, and the HR case system. When the numbers stop matching, the checks open an incident on their own. With the dates, the share missing, the likely cause from engineering's release log, and every table and dashboard downstream."
+        },
+        {
+          "id": "DQ-07",
+          "visual": "screen",
+          "graphic": "None",
+          "action": "Slack, demo workspace, #hr-analytics-data-alerts: show the alert that has just arrived ('HR data incident opened', severity, dates, what users see, likely cause). Then a crop of the same alert as email: body only, no To or From line.",
+          "text": "And within the hour, the HR Analytics team gets it in Slack and by email. What broke, when, what users will see, and who to call in engineering. <break time=\"0.3s\" /> Nobody had to be watching."
+        },
+        {
+          "id": "DQ-08",
+          "visual": "graphic",
+          "graphic": "SectionCard 2: 'Warn the person asking' (who: VPs, HRBPs, anyone asking an agent)",
+          "action": "None.",
+          "text": "Second, and this is the part most teams miss. The VP doesn't read our alerts channel. They ask an agent. So the warning has to be in the answer."
+        },
+        {
+          "id": "DQ-09",
+          "visual": "screen",
+          "graphic": "None",
+          "action": "Slack, demo workspace, signed in as 'Gabriel Sharma (demo)', DM with the Databricks Genie app (pinned to HR Assistant Insights). Type: 'How much did Gabriel Sharma's org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment.' (Name the VP: in a personal workspace Genie answers as your own Databricks login, so it can't know 'my org'.) Wait for the full reply. Scroll slowly so the warning, the routed count and the closing line are all read.",
+          "text": "Here's that VP, asking Genie in Slack the question they'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week."
+        },
+        {
+          "id": "DQ-10",
+          "visual": "screen",
+          "graphic": "None",
+          "action": "SQL editor: the data_caveat warning for 5 to 11 Oct, one sentence per row (split into rows with range(), since a SQL function can't go inside explode). Then the data_health tags from information_schema.table_tags (known_gaps on the fact table and the metric view). Then Catalog Explorer: tema_ref_semantic.hr_assistant_metrics, scroll to the data_status and days_with_data_issues fields.",
+          "text": "That isn't a clever prompt. It's one status table and one function, kept up to date by the checks. The metric view carries the status in every query, the table is tagged, and Genie, dashboards and the agent itself all read the same thing. <break time=\"0.3s\" /> When the gap turned out to be permanent, the message changed on its own, to say so."
+        },
+        {
+          "id": "DQ-11",
+          "visual": "graphic",
+          "graphic": "Automatic matrix: checks, incident, alert, inline warning, tag, known-gap message (automatic) vs fix the exporter, post-incident review, contract change (a person)",
+          "action": "None.",
+          "text": "So what did the data team have to do before that VP was protected? <break time=\"0.3s\" /> Nothing. Detection, the incident, the alert, the warning in the answer, all automatic. People still fix the cause, and change the rules. Engineering now announces logging releases, checks them in staging, and doesn't ship them on Fridays."
+        },
+        {
+          "id": "DQ-12",
+          "visual": "graphic",
+          "graphic": "EndCard: 'Tell people before they decide' / 'A release log, a contract, an alert destination, and grants on one status table'",
+          "action": "None. Hold the end card for three seconds after the narration.",
+          "text": "AI agents will answer leaders whether or not the data underneath is whole. This is how we make sure they say so. It takes a release log from engineering, a short contract, an alert destination for HR Analytics, and one status table everyone can read. <break time=\"0.3s\" /> The replay shows the problem was knowable nine days before the VP asked. With this in place, they'd have been told in the same message."
+        }
+      ],
+      "alternates": [
+        {
+          "id": "DQ-09b",
+          "replaces": "DQ-09",
+          "visual": "screen",
+          "graphic": "None",
+          "action": "Genie UI, the HR Assistant Insights space (right-hand pane closed, account menu closed). New chat. Type the same question: 'How much did Gabriel Sharma's org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment.' Wait for the full reply, scroll slowly through the warning, the routed count and the closing line, then open 'Show code' for two seconds so data_caveat and hr_assistant_usage are visible. From 'The same agent answers natively in Slack', the edit lays Genie's reply in Slack over the recording: save a screenshot of just that reply (asked in a fresh DM, no question bubble, no names) as remotion/public/slack/genie-reply.png.",
+          "text": "Here's that VP, asking Genie the question they'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week. <break time=\"0.3s\" /> The same agent answers natively in Slack, with the same warning."
+        }
+      ]
+    }
+  ]
+}

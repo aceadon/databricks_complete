@@ -56,10 +56,26 @@ People data is the hardest to govern, which is exactly why showing it working is
 4. Access rules agreed with HR, Legal and Security before real data is used (the governance model doc is the starting point).
 5. Agreement that metric definitions change only by pull request, reviewed by their owner.
 
+## Data quality: tell people before they decide (added after Phase 7)
+
+The semantic layer makes numbers consistent. It doesn't make them complete. As leaders start asking AI agents about their orgs, an upstream logging change can halve a number without anything failing, and the agent will report it fluently. The Tema Assist exercise showed the pattern end to end (demo: [demo-script-data-quality.md](demo-script-data-quality.md)).
+
+- **First datasets to check:** anything engineering logs and HR joins to people data (agent and app telemetry, badge and system access logs), then the HR system feeds themselves. Start where an independent count exists to compare with.
+- **Outcome 1, the team that owns the numbers is alerted:** health checks open and close incidents themselves, with dates, missing share, a likely cause from the release log and the downstream tables, and alert the HR Analytics team by Slack and email within the hour.
+- **Outcome 2, the person asking is warned:** one status table and one function (`data_caveat`) feed the metric view, Genie (UI and Slack) and any agent, so the answer opens with the warning. No one on the data team has to step in.
+
+**Asks:**
+
+1. Engineering keeps a release log (component, version, time, whether it touches logging) in a table HR can read.
+2. A data contract for each upstream log HR depends on, with change management: announce logging changes, staging checks, no Friday logging releases.
+3. A notification destination (Slack channel and email) for the HR analytics team.
+4. Grants on the guardrail (status table, issues view, functions) to everyone who can read the metrics: Genie in Slack answers as the person asking.
+
 ## Giveaways for the migration team (no project needed)
 
 - The [gold table checklist](gold-table-checklist.md).
 - The metric definition template from [metric-definitions.md](metric-definitions.md).
 - The sensitive-data pattern: split sensitive columns into their own table, tag them, and mask by policy.
+- The [data contract template](data-contract-template.yml) and the [data quality runbook](data-quality-runbook.md).
 
 The 30-minute demo script is in [demo-script.md](demo-script.md).

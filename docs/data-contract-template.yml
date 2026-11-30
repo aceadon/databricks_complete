@@ -1,0 +1,62 @@
+# Data contract: <dataset name>
+# An agreement between the team that produces the data and the teams that use it.
+# Loosely follows the Open Data Contract Standard (ODCS v3): what the data is, its schema,
+# its quality rules, its service levels, and who to call. Week 14, step 7.
+# Copy to hr_people_analytics/data_quality/contracts/<table>.yml and fill in every <...>.
+
+apiVersion: v3.0.0
+kind: DataContract
+id: <short-id>
+name: <human name>
+version: 1.0.0
+status: active          # draft | active | deprecated
+domain: people
+dataProduct: <product this belongs to>
+
+description:
+  purpose: >
+    <What one row is, and what the consumers use it for.>
+  usage: <Approved uses.>
+  limitations: >
+    <What it can't be trusted for, and what to compare it with.>
+
+team:
+  - role: producer owner
+    name: <team that writes the data>
+    contact: "<on-call channel>"
+  - role: consumer owner
+    name: <team that owns the numbers built on it>
+    contact: "<alerts channel>"
+
+servers:
+  - server: <workspace>
+    type: databricks
+    catalog: <your tema_catalog>
+    schema: <schema>
+    table: <table>
+
+schema:
+  - name: <table>
+    physicalType: table
+    properties:
+      # One line per column. required: can it be empty? unique: must it be unique? enum: allowed values.
+      - { name: <column>, logicalType: string, required: true, unique: true, description: "<meaning>" }
+      - { name: <column>, logicalType: string, required: true, enum: [<a>, <b>] }
+
+quality:
+  # Rules that need more than one row: completeness against another source, uniqueness, reconciliation.
+  - { rule: completeness, description: "<compared with what, per what period>", mustBeGreaterOrEqualTo: <0.99> }
+  - { rule: uniqueness, column: <column>, description: "<...>" }
+  - { rule: reconciliation, description: "<an independent system that should agree>" }
+
+slaProperties:
+  - { property: latency,   value: <30>, unit: minutes, description: "<how soon rows must land>" }
+  - { property: frequency, value: <continuous | hourly | daily> }
+  - { property: retention, value: <400>, unit: days }
+
+changeManagement:
+  # What the producer must do before a release changes the data. This is the part that prevents incidents.
+  - <How and how far ahead changes are announced, and where.>
+  - <What counts as a breaking change, and what it needs (new version, overlap period, sign-off).>
+  - <What check runs before a release ships, and whether a failure blocks it.>
+  - <Any deploy rules (days, freezes).>
