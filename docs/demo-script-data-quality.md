@@ -20,7 +20,7 @@ The scene-by-scene narration, picture and on-screen actions are in [`demo-video/
 | Fact | Value |
 |---|---|
 | The VP | Gabriel Sharma, VP of Trust & Safety Operations (1,610 people) |
-| His org's HR assistant requests, telemetry, weeks of 7 Sep to 28 Sep | 1,035, 1,106, 1,093, 987 (about 1,050 a week) |
+| Their org's HR assistant requests, telemetry, weeks of 7 Sep to 28 Sep | 1,035, 1,106, 1,093, 987 (about 1,050 a week) |
 | Week of 5 Oct, telemetry | **421**: "down 60%" |
 | Week of 5 Oct, orchestrator (routed to HR) | **1,125**, against about 1,073 a week in September: usage was steady |
 | The release | HR subagent 2.14.0, Friday 2 Oct 16:00 UTC, new async telemetry exporter for Slack and mobile; fixed by 2.14.1 on 9 Oct |
@@ -85,7 +85,7 @@ Genie's wording will differ. What must hold: the warning comes **first**, the ro
 
 ## The 60-second version (to say live, or as a voice note)
 
-"We're about to let leaders ask an AI agent about their orgs. Here's the risk. Engineering shipped a logging change on a Friday and half of the HR assistant's events went missing for a week. A VP's usage chart said his org was down 60%. It wasn't: the agent's own front door logged slightly more requests than September. Every row that arrived was valid, so nothing failed. What I built does two things. Health checks compare the HR logs with two independent sources every hour, open an incident with the likely cause, and alert our HR Analytics team in Slack and email. And because the status lives in the data, when the VP asked Genie in Slack, the answer started with the warning and the real count. Nobody on the data team had to step in. It needs a release log from engineering, a short contract, and one status table everyone can read."
+"We're about to let leaders ask an AI agent about their orgs. Here's the risk. Engineering shipped a logging change on a Friday and half of the HR assistant's events went missing for a week. A VP's usage chart said their org was down 60%. It wasn't: the agent's own front door logged slightly more requests than September. Every row that arrived was valid, so nothing failed. What I built does two things. Health checks compare the HR logs with two independent sources every hour, open an incident with the likely cause, and alert our HR Analytics team in Slack and email. And because the status lives in the data, when the VP asked Genie in Slack, the answer started with the warning and the real count. Nobody on the data team had to step in. It needs a release log from engineering, a short contract, and one status table everyone can read."
 
 ## If something goes wrong
 

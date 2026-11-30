@@ -335,7 +335,7 @@ HR data is where governance stops being theory. This phase is longer and richer 
 
 ## Phase 7: Data quality: catch upstream problems and warn the person asking (weeks 13 to 16)
 
-The semantic layer makes numbers consistent. This phase makes sure they're **complete**, and that when they aren't, the people using them find out before they decide. It follows one incident end to end: Tema rolls out **Tema Assist**, a company-wide AI agent whose **HR subagent** answers questions about pay, leave and benefits. Engineering logs every interaction; HR joins those logs to employee and hierarchy data to see who uses it. Then a Friday logging release silently drops half of the HR subagent's events for a week, and a VP asks Genie in Slack why his org "stopped using" the assistant.
+The semantic layer makes numbers consistent. This phase makes sure they're **complete**, and that when they aren't, the people using them find out before they decide. It follows one incident end to end: Tema rolls out **Tema Assist**, a company-wide AI agent whose **HR subagent** answers questions about pay, leave and benefits. Engineering logs every interaction; HR joins those logs to employee and hierarchy data to see who uses it. Then a Friday logging release silently drops half of the HR subagent's events for a week, and a VP asks Genie in Slack why their org "stopped using" the assistant.
 
 **The scenario data:** [`hr_people_analytics/data_quality/00_generate_agent_logs.py`](../hr_people_analytics/data_quality/00_generate_agent_logs.py) builds Tema Assist's logs from the Tema employees, from the pilot (6 July 2026) to 31 October 2026, with **five planted upstream problems**: a renamed field (schema drift), a week-long completeness gap, a renamed value, late-arriving data and duplicates, each tied to a release in engineering's release log.
 
@@ -361,7 +361,7 @@ The semantic layer makes numbers consistent. This phase makes sure they're **com
 1. *Week 13:* generate the logs, build the reporting line and the obvious fact table and metric view, answer the VP's question and get it wrong, then profile the logs and find all five problems.
 2. *Week 14:* a pipeline with expectations and quarantine that fixes the three row-level problems; a data contract and a check against it; lineage to everything downstream.
 3. *Week 15:* the `tema_hr_quality` schema and health checks that reconcile telemetry against the orchestrator and the HR case system, open, extend and resolve incidents themselves with a likely cause; data quality monitoring; and alerts to the **HR Analytics team** by Slack and email. Replay October hour by hour to prove when it would have known.
-4. *Week 16:* the guardrail: `data_caveat`, a metric view that carries `data_status`, the HR Assistant Insights Genie Agent, health tags, and **Genie in Slack warning the VP inline** when he asks about the gap week. Write the runbook: what's automatic, and what still needs a person.
+4. *Week 16:* the guardrail: `data_caveat`, a metric view that carries `data_status`, the HR Assistant Insights Genie Agent, health tags, and **Genie in Slack warning the VP inline** when they ask about the gap week. Write the runbook: what's automatic, and what still needs a person.
 
 **Checkpoint:** in a replay of October, the HR Analytics team is alerted within the hour of the gap showing, and the VP's Slack question about the week of 5 October opens with the warning and the orchestrator's count, with nobody on the data team stepping in.
 

@@ -4,7 +4,7 @@
 
 ## Goal
 
-Put the warning where the decision happens. Make one function and one status table the single answer to "can I trust this?", wire them into the metric view, a Genie Agent, Genie in Slack and any agent, and show both outcomes of the October incident: the **HR Analytics team alerted** by email and Slack within the hour, and **Gabriel Sharma warned inline** in Slack when he asks about the affected week. Then write the runbook that says what's automatic and what still needs a person.
+Put the warning where the decision happens. Make one function and one status table the single answer to "can I trust this?", wire them into the metric view, a Genie Agent, Genie in Slack and any agent, and show both outcomes of the October incident: the **HR Analytics team alerted** by email and Slack within the hour, and **Gabriel Sharma warned inline** in Slack when they ask about the affected week. Then write the runbook that says what's automatic and what still needs a person.
 
 ## Before you start
 
@@ -138,7 +138,7 @@ Add [`10_health_tags.sql`](../solutions/week-16-health-tags.sql) as the last tas
 ### 5. Outcome two: Gabriel asks in Slack
 
 1. **Install the Databricks Genie app for Slack** (a Slack workspace admin approves it), sign in, and run `/databricks-genie config` in a channel or DM to pin **HR Assistant Insights**.
-2. **Grant the guardrail to everyone who can read the data.** Genie in Slack runs as the person asking. If Gabriel can read `hr_assistant_metrics` but not `daily_data_status`, he gets the numbers without the warning, the worst of both. Grant `SELECT` on `tema_hr_quality.daily_data_status`, `hr_assistant_daily_status` and `open_data_issues`, and `EXECUTE` on both functions, to the same group that reads the metric view.
+2. **Grant the guardrail to everyone who can read the data.** Genie in Slack runs as the person asking. If Gabriel can read `hr_assistant_metrics` but not `daily_data_status`, they get the numbers without the warning, the worst of both. Grant `SELECT` on `tema_hr_quality.daily_data_status`, `hr_assistant_daily_status` and `open_data_issues`, and `EXECUTE` on both functions, to the same group that reads the metric view.
 3. As the demo persona, ask:
 
    > *"How much did my org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment."*

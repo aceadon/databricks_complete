@@ -139,7 +139,7 @@ SELECT vp_name, count(*) AS people FROM tema_hr_gold.dim_reporting_line
 GROUP BY ALL ORDER BY people DESC LIMIT 5;
 ```
 
-The largest VP org belongs to **Gabriel Sharma** (Trust & Safety Operations, 811 people ever employed). He's your VP this month.
+The largest VP org belongs to **Gabriel Sharma** (Trust & Safety Operations, 811 people ever employed). They're your VP this month.
 
 > [!WARNING]
 > **Untested in Databricks.** Recursive CTEs need a recent runtime or SQL warehouse (Week 8 uses them too). If `WITH RECURSIVE` fails, reuse `tema_hr_secure.org_closure` from Week 8 instead.
@@ -342,7 +342,7 @@ For each problem, fill in a table in `docs/data-quality-runbook.md` (the templat
 | Problem | Level | Row rule catches it? | Effect on the VP's numbers | Fixes the source | Tell users |
 |---|---|---|---|---|---|
 | 1 Renamed requester | Row | Yes: `employee_id IS NOT NULL` | Week of 14 Sep looks half as busy: the rows vanish in the INNER JOIN | AI Platform | Nothing, once silver falls back to the new column. Tell HR Analytics |
-| 2 Lost events | **Dataset** | **No: every row that arrived is valid** | Week of 5 Oct "down 55%". It wasn't: the orchestrator saw 529 HR requests from his org that week, about the same as September | AI Platform | **Yes, before anyone reads the numbers**, for as long as the gap exists. The events are gone for good |
+| 2 Lost events | **Dataset** | **No: every row that arrived is valid** | Week of 5 Oct "down 55%". It wasn't: the orchestrator saw 529 HR requests from their org that week, about the same as September | AI Platform | **Yes, before anyone reads the numbers**, for as long as the gap exists. The events are gone for good |
 | 3 Renamed outcome | Row | Yes: accepted values | Hand-off rate falls to 0% from 14 Oct | AI Platform | Nothing, once silver maps it. Tell HR Analytics |
 | 4 Late data | **Dataset** | Partly: a row rule on arrival lag only sees the rows once they've arrived | On 20 to 22 Oct, the last three days look nearly empty | AI Platform (log pipeline) | Yes, while it's late: "these days will fill in" |
 | 5 Duplicates | Row (across rows) | Yes, if you check uniqueness | Usage slightly inflated 23 to 27 Oct | Mobile Apps | Nothing, once silver deduplicates. Tell HR Analytics |

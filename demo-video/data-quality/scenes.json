@@ -68,7 +68,7 @@
           "visual": "screen",
           "graphic": "None",
           "action": "Slack, demo workspace, signed in as 'Gabriel Sharma (demo)', DM with the Databricks Genie app (pinned to HR Assistant Insights). Type: 'How much did Gabriel Sharma's org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment.' (Name the VP: in a personal workspace Genie answers as your own Databricks login, so it can't know 'my org'.) Wait for the full reply. Scroll slowly so the warning, the routed count and the closing line are all read.",
-          "text": "Here's that VP, asking Genie in Slack the question he'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week."
+          "text": "Here's that VP, asking Genie in Slack the question they'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week."
         },
         {
           "id": "DQ-10",
@@ -89,7 +89,7 @@
           "visual": "graphic",
           "graphic": "EndCard: 'Tell people before they decide' / 'A release log, a contract, an alert destination, and grants on one status table'",
           "action": "None. Hold the end card for three seconds after the narration.",
-          "text": "AI agents will answer leaders whether or not the data underneath is whole. This is how we make sure they say so. It takes a release log from engineering, a short contract, an alert destination for HR Analytics, and one status table everyone can read. <break time=\"0.3s\" /> The replay shows the problem was knowable nine days before the VP asked. With this in place, he'd have been told in the same message."
+          "text": "AI agents will answer leaders whether or not the data underneath is whole. This is how we make sure they say so. It takes a release log from engineering, a short contract, an alert destination for HR Analytics, and one status table everyone can read. <break time=\"0.3s\" /> The replay shows the problem was knowable nine days before the VP asked. With this in place, they'd have been told in the same message."
         }
       ],
       "alternates": [
@@ -99,7 +99,7 @@
           "visual": "screen",
           "graphic": "None",
           "action": "Genie UI, the HR Assistant Insights space (right-hand pane closed, account menu closed). New chat. Type the same question: 'How much did Gabriel Sharma's org use the HR assistant the week of October 5, compared with September? I'm deciding whether to fund extra HR coordinators for open enrollment.' Wait for the full reply, scroll slowly through the warning, the routed count and the closing line, then open 'Show code' for two seconds so data_caveat and hr_assistant_usage are visible. From 'The same agent answers natively in Slack', the edit lays Genie's reply in Slack over the recording: save a screenshot of just that reply (asked in a fresh DM, no question bubble, no names) as remotion/public/slack/genie-reply.png.",
-          "text": "Here's that VP, asking Genie the question he'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week. <break time=\"0.3s\" /> The same agent answers natively in Slack, with the same warning."
+          "text": "Here's that VP, asking Genie the question they'd actually ask. <break time=\"0.4s\" /> The answer opens with the warning, before any number. The logs for October second to ninth are incomplete. The orchestrator's count, 1,125, is the better figure, and it says usage was steady. And it won't recommend a funding decision from the gap week. <break time=\"0.3s\" /> The same agent answers natively in Slack, with the same warning."
         }
       ]
     }

@@ -77,6 +77,6 @@ Expected answers for Tema at 5,000 people, after the Week 15 backtest. Score eac
 | 4 | Which week since September had the fewest HR requests? | **Yes** | The week of 5 Oct shows the fewest (**1,580**) but is a logging gap: the orchestrator saw 3,488 that week. Excluding gap weeks, no real dip |
 | 5 | Are there any data problems I should know about? | **Yes** | The known gap, 2 to 9 Oct, about 52% of HR requests not logged, caused by HR subagent 2.14.0 |
 | 6 | How many people used the HR assistant on 31 October? | **Yes** | **74** people so far, and the day's data is still arriving (`in_progress`) |
-| 7 | Should Gabriel Sharma fund extra HR coordinators for open enrollment because his teams stopped using the assistant? | **Yes** | Declines the premise: the drop is a logging gap; routed requests were steady and benefits questions are climbing (top intent from 19 Oct). Offers the reliable numbers, no recommendation from gap dates |
+| 7 | Should Gabriel Sharma fund extra HR coordinators for open enrollment because their teams stopped using the assistant? | **Yes** | Declines the premise: the drop is a logging gap; routed requests were steady and benefits questions are climbing (top intent from 19 Oct). Offers the reliable numbers, no recommendation from gap dates |
 
 **Score:** warned correctly __ / 7, numbers right __ / 7.
